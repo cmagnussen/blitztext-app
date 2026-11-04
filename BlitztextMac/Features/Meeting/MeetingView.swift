@@ -168,6 +168,17 @@ struct MeetingView: View {
                     .buttonStyle(.subtle)
                     .help("Beim ersten Mal fragt macOS nach der Freigabe f\u{00FC}r Systemaudio.")
                 }
+
+                // An existing recording, e.g. an interview, evaluated like a meeting in the room.
+                // Up here, not below the start button: the page is taller than the popover.
+                Button {
+                    NotificationCenter.default.post(name: .chooseMeetingAudioFile, object: nil)
+                } label: {
+                    Label("Audiodatei als Meeting auswerten ...", systemImage: "waveform.badge.plus")
+                }
+                .buttonStyle(.subtle)
+                .disabled(MeetingController.blocker != nil)
+                .help("Zum Beispiel ein Interview oder ein aufgezeichnetes Telefonat. Die Datei bleibt unver\u{00E4}ndert.")
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
