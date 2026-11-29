@@ -984,7 +984,11 @@ final class AppState {
                 }
             }
             guard let self else { return }
-            self.pasteAtCursor(output, target: target) { [weak self] in
+            // Only the read at stop can establish that we are appending at the field end.
+            let fieldAtStop = fitsText ? atStop?.field : nil
+            let insertion = InsertionFitter.appendingSpaceAtFieldEnd(output, field: fieldAtStop)
+            let replacement = transcript.map { InsertionFitter.appendingSpaceAtFieldEnd($0, field: fieldAtStop) }
+            self.pasteAtCursor(insertion, target: target) { [weak self] in
                 // The app did not come to the front: not "Fertig", the text waits on the
                 // clipboard, and there is nothing to replace with the word-for-word text.
                 guard let self else { return }
@@ -999,8 +1003,8 @@ final class AppState {
                 }
             }
             // Without Accessibility nothing was inserted either (`pasteAtCursor`).
-            if let transcript, let type, transcript != output, target != nil, self.accessibilityPermissionGranted {
-                self.lastInsertion = LastInsertion(inserted: output, transcript: transcript, mode: type, target: target, at: Date())
+            if let replacement, let type, replacement != insertion, target != nil, self.accessibilityPermissionGranted {
+                self.lastInsertion = LastInsertion(inserted: insertion, transcript: replacement, mode: type, target: target, at: Date())
                 self.lastInsertionNotice = nil
             } else {
                 self.lastInsertion = nil

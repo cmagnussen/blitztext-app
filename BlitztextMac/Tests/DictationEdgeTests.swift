@@ -173,6 +173,21 @@ final class HallucinationFilterTests: XCTestCase {
 }
 
 final class InsertionFitterTests: XCTestCase {
+    func testLeavesSpaceForTypingAtFieldEnd() {
+        let field = FocusedField(textBefore: "Text ")
+        XCTAssertEqual(InsertionFitter.appendingSpaceAtFieldEnd("Hallo", field: field), "Hallo ")
+        XCTAssertEqual(InsertionFitter.appendingSpaceAtFieldEnd("Hallo.", field: field), "Hallo. ")
+        XCTAssertEqual(InsertionFitter.appendingSpaceAtFieldEnd("Hallo ", field: field), "Hallo ")
+        XCTAssertEqual(InsertionFitter.appendingSpaceAtFieldEnd("", field: field), "")
+    }
+
+    func testDoesNotAddSpaceWithoutAConfirmedFieldEnd() {
+        XCTAssertEqual(InsertionFitter.appendingSpaceAtFieldEnd("Hallo", field: nil), "Hallo")
+        for field in [FocusedField(textAfter: "."), FocusedField(selectedText: "Word")] {
+            XCTAssertEqual(InsertionFitter.appendingSpaceAtFieldEnd("Hallo", field: field), "Hallo")
+        }
+    }
+
     func testAddsSpaceBetweenWords() {
         XCTAssertEqual(InsertionFitter.fit("Und dann los.", before: "Wir starten", after: ""), " und dann los.")
         XCTAssertEqual(InsertionFitter.fit("Weiter geht's.", before: "Fertig.", after: ""), " Weiter geht's.")
