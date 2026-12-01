@@ -117,6 +117,16 @@ final class MeetingMarkdownTests: XCTestCase {
         XCTAssertEqual(MeetingMarkdown.escaped("a <b>c</b> `d` e\\f"), "a \\<b>c\\</b> \\`d\\` e\\\\f")
     }
 
+    func testTitleIsEscaped() {
+        XCTAssertEqual(MeetingMarkdown.escapedTitle("Plan <b>A</b> `x` a\\b"), "Plan \\<b>A\\</b> \\`x\\` a\\\\b")
+        XCTAssertEqual(MeetingMarkdown.escapedTitle("Thema #"), "Thema \\#")
+        XCTAssertEqual(MeetingMarkdown.escapedTitle("Sprint ##"), "Sprint \\##")
+        XCTAssertEqual(MeetingMarkdown.escapedTitle("C# Workshop"), "C# Workshop")
+        XCTAssertEqual(MeetingMarkdown.escapedTitle("Zeile eins\n  Zeile zwei "), "Zeile eins Zeile zwei")
+        let document = MeetingMarkdown.Document(title: "<Kick-off>", overview: "o", summary: nil, liveNotes: nil, turns: [])
+        XCTAssertTrue(document.markdown.hasPrefix("# \\<Kick-off>\n"))
+    }
+
     func testNamesInTurnHeadingsAreEscaped() {
         let document = MeetingMarkdown.Document(
             title: "M", overview: "o", summary: nil, liveNotes: nil,

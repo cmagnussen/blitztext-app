@@ -35,7 +35,7 @@ struct MeetingView: View {
     @AppStorage("BlitztextMeetingLiveNotes") private var wantsLiveNotes = true
     @State private var copiedChatNote = false
 
-    private enum CopyTarget { case summary, transcript, everything }
+    private enum CopyTarget { case summary, transcript, everything, markdown }
 
     private var meeting: MeetingController { appState.meeting }
 
@@ -512,15 +512,17 @@ struct MeetingView: View {
                     // its space keeps all three capsules equally tall.
                     ZStack {
                         Image(systemName: "doc.on.doc").hidden()
-                        Image(systemName: meeting.savedMarkdownID == record.id ? "checkmark" : "square.and.arrow.down")
+                        Image(systemName: copied == .markdown ? "checkmark" : "square.and.arrow.down")
                     }
                 }
                 .buttonStyle(.glassAction)
                 .help("Als Markdown-Datei sichern")
                 .accessibilityLabel("Als Markdown-Datei sichern")
-                .accessibilityValue(meeting.savedMarkdownID == record.id ? "Gesichert" : "")
+                .accessibilityValue(copied == .markdown ? "Gesichert" : "")
                 Spacer()
             }
+            .onAppear { takeSavedMarkdown(record) }
+            .onChange(of: meeting.savedMarkdownID) { takeSavedMarkdown(record) }
 
             summaryCard(record)
 
@@ -690,6 +692,13 @@ struct MeetingView: View {
     }
 
     // MARK: - Helpers
+
+    /// The save panel ran with the popover closed; its checkmark becomes this page's.
+    private func takeSavedMarkdown(_ record: MeetingRecord) {
+        guard meeting.savedMarkdownID == record.id else { return }
+        meeting.savedMarkdownID = nil
+        copied = .markdown
+    }
 
     private func saveName() {
         guard let speaker = renaming, case .showing(let id) = meeting.phase else { return }

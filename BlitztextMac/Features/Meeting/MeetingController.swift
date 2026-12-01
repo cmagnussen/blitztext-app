@@ -36,8 +36,9 @@ final class MeetingController {
     private(set) var liveNotes: LiveNotesController?
     /// Something the user should know about the current meeting, e.g. an interrupted recording.
     private(set) var notice: String?
-    /// The meeting whose Markdown file was saved last: its button shows a checkmark. Set by the
-    /// save panel, which runs while the popover, and with it the page's state, is closed.
+    /// A Markdown file was just saved for this meeting. The save panel runs while the popover,
+    /// and with it the result page, is closed; the page takes this over as its checkmark and
+    /// clears it, so the checkmark lives exactly as long as the copy buttons' one.
     var savedMarkdownID: UUID?
     /// The meeting being recorded. It is stored as pending from the start, so a quit or crash
     /// keeps the audio for a later evaluation.

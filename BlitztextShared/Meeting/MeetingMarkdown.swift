@@ -18,7 +18,7 @@ enum MeetingMarkdown {
         var turns: [Turn]
 
         var markdown: String {
-            var parts = ["# " + title, overview]
+            var parts = ["# " + MeetingMarkdown.escapedTitle(title), overview]
             if let summary = summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
                 parts += ["## Auswertung", MeetingMarkdown.sectionHeadings(summary)]
             }
@@ -125,11 +125,31 @@ enum MeetingMarkdown {
         text.components(separatedBy: .newlines).map(escapedLine).joined(separator: "\n")
     }
 
-    private static func escapedLine(_ line: String) -> String {
-        let inline = line
+    /// The title after "# ": typed by the user or taken from a file name. One line, HTML and
+    /// code stay text, and a closing run of "#" is not read as the end of the heading.
+    static func escapedTitle(_ title: String) -> String {
+        let line = title.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        var text = inlineEscaped(line)
+        if text.hasSuffix("#") {
+            let hashes = text.reversed().prefix { $0 == "#" }.count
+            text.insert("\\", at: text.index(text.endIndex, offsetBy: -hashes))
+        }
+        return text
+    }
+
+    /// Backslashes, HTML and code spans stay text wherever they are in a line.
+    private static func inlineEscaped(_ line: String) -> String {
+        line
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "<", with: "\\<")
             .replacingOccurrences(of: "`", with: "\\`")
+    }
+
+    private static func escapedLine(_ line: String) -> String {
+        let inline = inlineEscaped(line)
         let text = inline.drop { $0 == " " || $0 == "\t" }
         guard let first = text.first else { return "" }
         // "#", ">", "~~~", a rule ("***", "___") and a line of "-" or "=" under the line before,
