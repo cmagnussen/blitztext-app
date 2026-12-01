@@ -260,9 +260,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
-    /// A recording with several people, evaluated as a meeting. Like `chooseAudioFile`, but the
-    /// popover opens again on the meeting page either way, where the evaluation shows.
+    /// A recording with several people, evaluated as a meeting. Like `chooseAudioFile`; after
+    /// "Auswerten" the popover opens on the evaluation, after a cancel where it was.
     @objc private func chooseMeetingAudioFile() {
+        // The buttons are disabled while a meeting runs; should a click still get here, it
+        // shows that meeting instead of a panel whose file would be ignored.
+        guard appState.meeting.canEvaluateFile else {
+            appState.meetingEntry = .start
+            appState.page = .meeting
+            showPopover()
+            return
+        }
+        // Closing the popover shows the main page next time (`popoverDidClose`).
+        let origin = appState.page
         popover.performClose(nil)
         appState.isPopoverShown = false
         NSApp.activate(ignoringOtherApps: true)
@@ -277,8 +287,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         panel.canChooseDirectories = false
         if panel.runModal() == .OK, let url = panel.url {
             appState.meeting.evaluate(fileAt: url)
+            // Like the meeting pill (`AppState.openMeeting`): the running evaluation, not the list.
+            appState.meetingEntry = .start
+            appState.page = .meeting
+        } else {
+            appState.page = origin
         }
-        appState.page = .meeting
         showPopover()
     }
 

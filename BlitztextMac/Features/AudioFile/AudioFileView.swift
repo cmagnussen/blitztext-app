@@ -55,7 +55,8 @@ struct AudioFileView: View {
                         Label("Mehrere Personen? Als Meeting auswerten ...", systemImage: "person.2.wave.2")
                     }
                     .buttonStyle(.subtle)
-                    .disabled(controller.isWorking || MeetingController.blocker != nil)
+                    .disabled(controller.isWorking || !appState.meeting.canEvaluateFile)
+                    .help(appState.meeting.evaluateFileHelp)
                 }
                 .padding(16)
             }

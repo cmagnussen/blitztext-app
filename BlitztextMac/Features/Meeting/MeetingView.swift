@@ -168,17 +168,6 @@ struct MeetingView: View {
                     .buttonStyle(.subtle)
                     .help("Beim ersten Mal fragt macOS nach der Freigabe f\u{00FC}r Systemaudio.")
                 }
-
-                // An existing recording, e.g. an interview, evaluated like a meeting in the room.
-                // Up here, not below the start button: the page is taller than the popover.
-                Button {
-                    NotificationCenter.default.post(name: .chooseMeetingAudioFile, object: nil)
-                } label: {
-                    Label("Audiodatei als Meeting auswerten ...", systemImage: "waveform.badge.plus")
-                }
-                .buttonStyle(.subtle)
-                .disabled(MeetingController.blocker != nil)
-                .help("Zum Beispiel ein Interview oder ein aufgezeichnetes Telefonat. Die Datei bleibt unver\u{00E4}ndert.")
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -244,21 +233,33 @@ struct MeetingView: View {
                     action: { appState.meetingEntry = .start }
                 )
             }
-            HStack(spacing: 8) {
-                Button {
-                    appState.meetingEntry = .start
-                } label: {
-                    Label("Neues Meeting", systemImage: "plus")
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Button {
+                        appState.meetingEntry = .start
+                    } label: {
+                        Label("Neues Meeting", systemImage: "plus")
+                    }
+                    .buttonStyle(.filledAction)
+                    .disabled(meeting.isRecording || meeting.isProcessing)
+                    Button {
+                        appState.openSettings(.meeting)
+                    } label: {
+                        Label("Einstellungen", systemImage: "gearshape")
+                    }
+                    .buttonStyle(.glassAction)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.filledAction)
-                .disabled(meeting.isRecording || meeting.isProcessing)
+                // An existing recording, e.g. an interview, evaluated like a meeting in the room.
+                // A row of its own: as a third capsule the labels above wrap in the popover.
                 Button {
-                    appState.openSettings(.meeting)
+                    NotificationCenter.default.post(name: .chooseMeetingAudioFile, object: nil)
                 } label: {
-                    Label("Einstellungen", systemImage: "gearshape")
+                    Label("Audiodatei auswerten ...", systemImage: "waveform.badge.plus")
                 }
-                .buttonStyle(.glassAction)
-                Spacer(minLength: 0)
+                .buttonStyle(.subtle)
+                .disabled(!meeting.canEvaluateFile)
+                .help(meeting.evaluateFileHelp)
             }
 
             if storedMeetings.isEmpty {

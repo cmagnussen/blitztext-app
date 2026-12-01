@@ -83,6 +83,19 @@ final class MeetingController {
         return false
     }
 
+    /// "Audiodatei auswerten" needs Parakeet and no meeting that is recorded or evaluated:
+    /// `evaluate(fileAt:)` would not start next to one.
+    var canEvaluateFile: Bool {
+        Self.blocker == nil && !isRecording && !isProcessing
+    }
+
+    /// The tooltip of the file buttons, with the reason while they are disabled.
+    var evaluateFileHelp: String {
+        if let blocker = Self.blocker { return blocker }
+        if isRecording || isProcessing { return "Erst m\u{00F6}glich, wenn das laufende Meeting fertig ist." }
+        return "Zum Beispiel ein Interview oder ein aufgezeichnetes Telefonat. Die Datei bleibt unver\u{00E4}ndert."
+    }
+
     /// Meetings need Parakeet: its word timings place every word with a person.
     static var blocker: String? {
         ParakeetTranscriber.isInstalled
