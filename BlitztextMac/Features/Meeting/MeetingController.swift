@@ -36,6 +36,10 @@ final class MeetingController {
     private(set) var liveNotes: LiveNotesController?
     /// Something the user should know about the current meeting, e.g. an interrupted recording.
     private(set) var notice: String?
+    /// A Markdown file was just saved for this meeting. The save panel runs while the popover,
+    /// and with it the result page, is closed; the page takes this over as its checkmark and
+    /// clears it, so the checkmark lives exactly as long as the copy buttons' one.
+    var savedMarkdownID: UUID?
     /// The meeting being recorded. It is stored as pending from the start, so a quit or crash
     /// keeps the audio for a later evaluation.
     private(set) var recordingID: UUID? {
@@ -268,9 +272,12 @@ final class MeetingController {
         let duration = recorder.currentTime
         recorder.stop()
         if let record = store.meeting(id: id) { stopSystemAudio(for: record) }
+        // `endRecording` lets the live notes go; keep their last state for the Markdown file.
+        let notes = liveNotes?.notes
         endRecording()
         if var record = store.meeting(id: id) {
             record.duration = max(duration, Self.duration(of: record.audioURL) ?? 0)
+            if let notes, !notes.isEmpty { record.liveNotes = notes }
             store.upsert(record)
         }
         return id

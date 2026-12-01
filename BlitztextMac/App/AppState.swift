@@ -1297,6 +1297,8 @@ extension Notification.Name {
     static let showWhatsNew = Notification.Name("showWhatsNew")
     static let showPopover = Notification.Name("showPopover")
     static let openSettings = Notification.Name("openSettings")
+    /// userInfo: "markdown", "fileName" and "meetingID" of the meeting result.
+    static let saveMeetingMarkdown = Notification.Name("saveMeetingMarkdown")
 }
 
 struct LastInsertion {
