@@ -99,8 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             return
         }
         #endif
-        // A dictation interrupted by a crash left the chosen microphone as the macOS input.
-        MicrophoneSelection.restore()
+        // Builds up to 1.18 made the chosen microphone the macOS input while dictating; a
+        // crash then left it switched. This build records from it directly and never switches.
+        MicrophoneSelection.undoSwitchLeftByEarlierBuild()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
         if let button = statusItem.button {
@@ -196,9 +197,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // A meeting being recorded stays readable and can be evaluated after the next launch.
         appState.meeting.finishBeforeQuit()
         appState.restoreAudioOutput()
-        // A dictation recording right now gives the chosen microphone back too, instead of
-        // leaving it as the macOS input until Blitztext starts again.
-        MicrophoneSelection.restore()
         // Quitting right after a dictation still gives the previous clipboard back.
         ClipboardPasteService.shared.settleNow()
     }

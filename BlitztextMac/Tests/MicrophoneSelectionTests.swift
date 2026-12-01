@@ -1,26 +1,19 @@
 import CoreAudio
 import XCTest
 
-/// The chosen microphone is the macOS input only while a dictation records.
+/// A chosen microphone is recorded directly; the macOS default input never changes.
 final class MicrophoneSelectionTests: XCTestCase {
     private let change = MicrophoneSelection.Switch(previousUID: "BuiltInMicrophoneDevice", chosenUID: "USB-Headset")
 
-    /// Review of #68: a dictation during a Blitztext meeting moved the meeting to its microphone.
-    func testNoSwitchWhileAMeetingRecords() {
-        XCTAssertTrue(MicrophoneSelection.shouldSwitch(preferredUID: "USB-Headset", meetingIsRecording: false))
-        XCTAssertFalse(MicrophoneSelection.shouldSwitch(preferredUID: "USB-Headset", meetingIsRecording: true))
-        XCTAssertFalse(MicrophoneSelection.shouldSwitch(preferredUID: "", meetingIsRecording: false))
+    /// The dictation records from the chosen microphone while it is connected, otherwise
+    /// from the macOS default (nil), and with nothing chosen always from the default.
+    func testDictationRecordsFromTheChosenMicrophoneWhileConnected() {
+        XCTAssertEqual(MicrophoneSelection.dictationDeviceUID(preferredUID: "USB-Headset", isConnected: true), "USB-Headset")
+        XCTAssertNil(MicrophoneSelection.dictationDeviceUID(preferredUID: "USB-Headset", isConnected: false))
+        XCTAssertNil(MicrophoneSelection.dictationDeviceUID(preferredUID: "", isConnected: true))
     }
 
-    /// Review of #69: a meeting started while a dictation recorded keeps its input; the switch
-    /// is undone when the meeting ends, unless a dictation still records.
-    func testRestoreWaitsForTheMeetingToEnd() {
-        XCTAssertTrue(MicrophoneSelection.restoreIsDueAfterMeeting(wasRecording: true, isRecording: false, dictationIsRecording: false))
-        XCTAssertFalse(MicrophoneSelection.restoreIsDueAfterMeeting(wasRecording: true, isRecording: false, dictationIsRecording: true))
-        XCTAssertFalse(MicrophoneSelection.restoreIsDueAfterMeeting(wasRecording: false, isRecording: true, dictationIsRecording: false))
-        XCTAssertFalse(MicrophoneSelection.restoreIsDueAfterMeeting(wasRecording: false, isRecording: false, dictationIsRecording: false))
-    }
-
+    /// An earlier build's switch is undone only while the chosen microphone is still the input.
     func testRestoresWhileTheChosenMicrophoneIsStillTheInput() {
         XCTAssertTrue(MicrophoneSelection.shouldRestore(currentUID: "USB-Headset", after: change))
     }
@@ -37,27 +30,22 @@ final class MicrophoneSelectionTests: XCTestCase {
     func testCheckLooksAtTheChosenMicrophone() {
         let builtIn: AudioObjectID = 41
         let headset: AudioObjectID = 77
-        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "USB-Headset", meetingIsRecording: false,
-                                                          chosen: headset, defaultInput: builtIn), headset)
+        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "USB-Headset", chosen: headset, defaultInput: builtIn), headset)
     }
 
-    /// Unplugged, nothing chosen, or a meeting recording: the dictation uses the macOS default.
+    /// Unplugged or nothing chosen: the dictation uses the macOS default.
     func testCheckFallsBackToTheMacOSDefault() {
         let builtIn: AudioObjectID = 41
         let headset: AudioObjectID = 77
-        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "USB-Headset", meetingIsRecording: false,
-                                                          chosen: nil, defaultInput: builtIn), builtIn)
-        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "", meetingIsRecording: false,
-                                                          chosen: headset, defaultInput: builtIn), builtIn)
-        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "USB-Headset", meetingIsRecording: true,
-                                                          chosen: headset, defaultInput: builtIn), builtIn)
-        XCTAssertNil(MicrophoneSelection.dictationInput(preferredUID: "", meetingIsRecording: false,
-                                                        chosen: nil, defaultInput: nil))
+        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "USB-Headset", chosen: nil, defaultInput: builtIn), builtIn)
+        XCTAssertEqual(MicrophoneSelection.dictationInput(preferredUID: "", chosen: headset, defaultInput: builtIn), builtIn)
+        XCTAssertNil(MicrophoneSelection.dictationInput(preferredUID: "", chosen: nil, defaultInput: nil))
     }
 
-    /// Kept in the defaults until undone, so the next launch repairs a crash mid-recording.
-    func testSwitchSurvivesARestart() throws {
-        let data = try JSONEncoder().encode(change)
-        XCTAssertEqual(try JSONDecoder().decode(MicrophoneSelection.Switch.self, from: data), change)
+    /// The note an earlier build left in the defaults still decodes, so the first launch of
+    /// this build can undo a switch a crash left behind.
+    func testSwitchNoteOfEarlierBuildsDecodes() throws {
+        let stored = Data(#"{"previousUID":"BuiltInMicrophoneDevice","chosenUID":"USB-Headset"}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(MicrophoneSelection.Switch.self, from: stored), change)
     }
 }

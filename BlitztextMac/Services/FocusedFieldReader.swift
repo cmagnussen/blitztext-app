@@ -55,7 +55,10 @@ enum FocusedFieldReader {
               let range = selectedRange(focused) else {
             return nil
         }
+        return around(value, range)
+    }
 
+    private static func around(_ value: String, _ range: CFRange) -> FocusedField? {
         let text = value as NSString
         guard range.location >= 0, range.length >= 0, range.location + range.length <= text.length else {
             return nil
@@ -91,6 +94,21 @@ enum FocusedFieldReader {
         guard let focused = element(app, kAXFocusedUIElementAttribute),
               !textFieldOnly || selectedRange(focused) != nil else { return nil }
         return FocusSpot(element: focused, role: role(focused), position: position(focused))
+    }
+
+    /// Where the dictation goes when the recording ends: `focusSpot(textFieldOnly: true)`
+    /// and, with `readsText`, the text around the cursor of that same element (nil for a
+    /// password field or without readable text). One call, so the text belongs to exactly
+    /// this element and no second read competes with the app.
+    static func target(pid: pid_t, bundleID: String?, readsText: Bool) -> (spot: FocusSpot, field: FocusedField?)? {
+        guard prepare() else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        enableWebAccessibility(app, bundleID: bundleID)
+        guard let focused = element(app, kAXFocusedUIElementAttribute),
+              let range = selectedRange(focused) else { return nil }
+        let spot = FocusSpot(element: focused, role: role(focused), position: position(focused))
+        guard readsText, !isSecure(focused), let value = string(focused, kAXValueAttribute) else { return (spot, nil) }
+        return (spot, around(value, range))
     }
 
     /// Selects `text` right before the cursor of the focused field, so the next paste

@@ -5,7 +5,7 @@ import NaturalLanguage
 ///
 /// Order matters: hesitation sounds go first so they can never be read as part of a term,
 /// then the user's fixed replacements, then dictated e-mail addresses are written as
-/// addresses, then words that clearly mean one of the user's custom terms get the user's
+/// addresses, then German times and number words are written as digits, then words that clearly mean one of the user's custom terms get the user's
 /// spelling, and finally stutters and stray punctuation are tidied. Everything runs on the device in plain string code and only touches the words
 /// it changes; spacing and line breaks elsewhere stay exactly as dictated.
 
@@ -49,6 +49,9 @@ struct TranscriptPostProcessor {
         result = SpokenEmailAddress.format(result)
         // "16 Uhr 45" -> "16:45 Uhr", German only.
         result = SpokenTime.format(result, language: language)
+        // "zwölftausendfünfhundert Franken" -> "12500 Franken", "zwanzig Euro" -> "20 Euro",
+        // German only and before the Swiss grouping at the end.
+        result = SpokenNumbers.format(result, language: language)
         if correctCustomTerms {
             result = Self.applyCustomTerms(
                 to: result,

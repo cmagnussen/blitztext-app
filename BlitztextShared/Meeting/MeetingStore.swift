@@ -93,6 +93,9 @@ final class MeetingStore {
     private(set) var meetings: [MeetingRecord] = []
     /// False for previews and snapshots: nothing is read from or written to disk.
     private let isPersistent: Bool
+    /// Set by the Mac cleanup: the meetings are gone and nothing is written for the rest of the
+    /// session (`closeForCleanup`).
+    private var isClosed = false
 
     nonisolated static var directoryURL: URL {
         #if os(macOS)
@@ -104,14 +107,21 @@ final class MeetingStore {
     }
 
     /// Keeps a recording out of Time Machine and iCloud backups: it is unencrypted and goes
-    /// once the meeting is evaluated, a copy in a backup would not. Only the audio files; the
-    /// encrypted meetings in the same folder stay in the backup.
+    /// once the meeting is evaluated, a copy in a backup would not. On the Mac only the audio
+    /// files; the encrypted meetings in the same folder stay in the backup. On the iPhone the
+    /// whole folder: transcripts, names and summaries are plain JSON there, protected by iOS
+    /// Data Protection, and stay on this iPhone. The mark is on the folder, so the atomic
+    /// writes of `meetings.json` keep it.
     nonisolated static func excludeFromBackup(_ url: URL) {
         var url = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
     }
+
+    /// Audio of a meeting that was never evaluated is kept this long for a later evaluation,
+    /// then deleted, on the Mac and on the iPhone. Transcripts and summaries are not affected.
+    nonisolated static let pendingAudioRetention: TimeInterval = 30 * 24 * 60 * 60
 
     #if os(macOS)
     private let files: SealedStoreFiles
@@ -127,10 +137,6 @@ final class MeetingStore {
         )
     }
 
-    /// Audio of a meeting that was never evaluated is kept this long for a later evaluation,
-    /// then deleted. Transcripts and summaries are not affected.
-    nonisolated static let pendingAudioRetention: TimeInterval = 30 * 24 * 60 * 60
-
     /// - Parameter files: Where the meetings live; tests pass a folder of their own.
     init(persistent: Bool = true, files: SealedStoreFiles = MeetingStore.files) {
         isPersistent = persistent
@@ -138,12 +144,15 @@ final class MeetingStore {
         guard persistent else { return }
         // The folder the records live in: Application Support, or a test's own folder.
         let directory = files.mainURL.deletingLastPathComponent()
+        var recordsAreComplete = true
         switch files.readMain([MeetingRecord].self) {
         case .value(let stored):
             meetings = stored
         case .missing:
-            break
+            // `readMain` also says missing when an existing file could not be read at all.
+            recordsAreComplete = !FileManager.default.fileExists(atPath: files.mainURL.path)
         case .unreadable:
+            recordsAreComplete = false
             // Most likely sealed with the Keychain key the Keychain did not give: leave the
             // file. Another Mac's key or a later format: keep it aside, never overwrite it.
             if files.keyIsUnavailable() {
@@ -162,61 +171,78 @@ final class MeetingStore {
         // with the next change.
         if !isLockedOut {
             files.migrateLegacy(files.mainURL)
-            // With the records unreadable, every recording would look orphaned: keep them.
+        }
+        // With the records unreadable (locked out, or kept aside), every recording would look
+        // orphaned: keep them.
+        if recordsAreComplete {
             removeStaleAudio(in: directory)
         }
     }
 
-    /// Deletes audio that no meeting needs any more: files without a record (a recording cut
-    /// off by a crash before the record was written) and the audio of meetings that have been
-    /// waiting for an evaluation longer than `pendingAudioRetention`. Evaluated meetings had
-    /// their audio deleted right after the transcript was saved.
-    private func removeStaleAudio(in directory: URL) {
-        let fileManager = FileManager.default
-        guard let urls = try? fileManager.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        ) else { return }
-        let cutoff = Date().addingTimeInterval(-Self.pendingAudioRetention)
-        let known = Dictionary(meetings.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
-        for file in urls where ["wav", "caf"].contains(file.pathExtension.lowercased()) {
-            var name = file.deletingPathExtension().lastPathComponent
-            if name.hasSuffix("-system") { name.removeLast("-system".count) }
-            guard let record = known[name] else {
-                try? fileManager.removeItem(at: file)
-                continue
-            }
-            if record.status != .done, record.createdAt < cutoff {
-                try? fileManager.removeItem(at: file)
-            }
-        }
-    }
     #else
     nonisolated private static var fileURL: URL { directoryURL.appendingPathComponent("meetings.json") }
 
     init(persistent: Bool = true) {
         isPersistent = persistent
-        guard persistent, FileManager.default.fileExists(atPath: Self.fileURL.path) else { return }
+        guard persistent else { return }
+        // Installations before this build kept transcripts and summaries in backups. A missing
+        // folder gets the mark when the first meeting is saved.
+        Self.excludeFromBackup(Self.directoryURL)
+        guard FileManager.default.fileExists(atPath: Self.fileURL.path) else {
+            // No records: recordings here were cut off before their record was written.
+            removeStaleAudio(in: Self.directoryURL)
+            return
+        }
         if let data = try? Data(contentsOf: Self.fileURL),
            let meetings = try? JSONDecoder().decode([MeetingRecord].self, from: data) {
             self.meetings = meetings
         } else {
             // Never overwrite meetings that only this build cannot read (a later format):
-            // keep the file aside so they can still be recovered.
+            // keep the file aside so they can still be recovered. Their recordings stay too.
             let stamp = Int(Date().timeIntervalSince1970)
             let aside = Self.fileURL.deletingLastPathComponent()
                 .appendingPathComponent(Self.fileURL.lastPathComponent + ".unreadable-\(stamp)")
             try? FileManager.default.moveItem(at: Self.fileURL, to: aside)
+            return
         }
         migrateSpeakerLabels()
-        // Recordings from 1.2.0 that still wait for their evaluation: new ones are excluded
-        // when they are stored. A missing file is fine.
-        for record in meetings where record.status != .done {
-            Self.excludeFromBackup(record.audioURL)
-        }
+        removeStaleAudio(in: Self.directoryURL)
     }
     #endif
+
+    /// Deletes audio that no meeting needs any more: files without a record (a recording cut
+    /// off by a crash before the record was written), the audio of evaluated meetings (deleted
+    /// right after the transcript was saved, unless that failed) and the audio of meetings that
+    /// have been waiting for an evaluation longer than `pendingAudioRetention`. Runs at launch,
+    /// only with the records read completely.
+    private func removeStaleAudio(in directory: URL) {
+        for file in Self.staleAudio(in: directory, meetings: meetings, now: Date()) {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// The recordings in `directory` that `removeStaleAudio` deletes. While a meetings file
+    /// that could not be read lies aside in the folder (`*.unreadable-*`, also a side file on
+    /// the Mac), a recording without a known meeting may belong to one of those meetings: it
+    /// stays. Recordings of known meetings follow the rules either way.
+    nonisolated static func staleAudio(in directory: URL, meetings: [MeetingRecord], now: Date) -> [URL] {
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: []
+        ) else { return [] }
+        let meetingsKeptAside = urls.contains { $0.lastPathComponent.contains(".unreadable-") }
+        let cutoff = now.addingTimeInterval(-pendingAudioRetention)
+        let known = Dictionary(meetings.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        return urls.filter { file in
+            guard !file.lastPathComponent.hasPrefix("."),
+                  ["wav", "caf"].contains(file.pathExtension.lowercased()) else { return false }
+            var name = file.deletingPathExtension().lastPathComponent
+            if name.hasSuffix("-system") { name.removeLast("-system".count) }
+            guard let record = known[name] else { return !meetingsKeptAside }
+            return record.status == .done || record.createdAt < cutoff
+        }
+    }
 
     #if DEBUG
     /// The stored meetings for debug checks: reads only, never moves an unreadable file aside.
@@ -244,6 +270,13 @@ final class MeetingStore {
         if changed { save() }
     }
 
+    /// Forgets the meetings and takes no more writes until the app quits, for the cleanup that
+    /// deletes them from disk.
+    func closeForCleanup() {
+        meetings = []
+        isClosed = true
+    }
+
     func meeting(id: UUID) -> MeetingRecord? {
         meetings.first { $0.id == id }
     }
@@ -252,6 +285,7 @@ final class MeetingStore {
     /// transcript is safe.
     @discardableResult
     func upsert(_ record: MeetingRecord) -> Bool {
+        guard !isClosed else { return false }
         if let index = meetings.firstIndex(where: { $0.id == record.id }) {
             meetings[index] = record
         } else {
@@ -289,6 +323,7 @@ final class MeetingStore {
 
     @discardableResult
     private func save() -> Bool {
+        guard !isClosed else { return false }
         guard isPersistent else { return true }
         #if os(macOS)
         if isLockedOut {
@@ -308,6 +343,7 @@ final class MeetingStore {
         #else
         do {
             try FileManager.default.createDirectory(at: Self.directoryURL, withIntermediateDirectories: true)
+            Self.excludeFromBackup(Self.directoryURL)
             let data = try JSONEncoder().encode(meetings)
             // "Until first unlock": processing may finish while the phone is locked.
             try data.write(to: Self.fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

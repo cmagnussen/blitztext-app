@@ -65,7 +65,8 @@ final class AppState {
     private var activePasteTarget: PasteTarget?
     /// The field in focus when the recording ended; text goes there or, if the focus moved on
     /// while the dictation was processed, to the clipboard.
-    private var targetField: Task<FocusedFieldReader.FocusSpot?, Never>?
+    /// With the text around the cursor then, to fit the dictation to (nil without fitting).
+    private var targetField: Task<(spot: FocusedFieldReader.FocusSpot, field: FocusedField?)?, Never>?
     /// The last text an AI mode inserted, with what was said, for "Wortgenau statt KI-Text".
     private(set) var lastInsertion: LastInsertion?
     /// Shown on the main page after "Wortgenau statt KI-Text" could not replace in place.
@@ -201,6 +202,8 @@ final class AppState {
     }
 
     init() {
+        // Before anything can start a model download: no Hugging Face token of the user's.
+        HuggingFaceAccess.prepare()
         let loadedAppSettings = Self.loadAppSettings()
         self.appSettings = loadedAppSettings
         GermanVariant.current = loadedAppSettings.germanVariant
@@ -570,8 +573,11 @@ final class AppState {
         }
         let pid = target.processIdentifier
         let bundleID = target.bundleIdentifier
+        // The text is read again here: the previous dictation or typing may have landed
+        // while the user talked, which the read at the start missed.
+        let readsText = appSettings.fitToSurroundingText
         targetField = Task.detached(priority: .userInitiated) {
-            FocusedFieldReader.focusSpot(pid: pid, bundleID: bundleID, textFieldOnly: true)
+            FocusedFieldReader.target(pid: pid, bundleID: bundleID, readsText: readsText)
         }
     }
 
@@ -939,12 +945,10 @@ final class AppState {
         if let type = activeWorkflow?.type {
             history.add(text, workflow: type)
         }
-        var output = text
-        var transcript = activeWorkflow?.transcript
-        if appSettings.fitToSurroundingText, let field = activeField {
-            output = InsertionFitter.fit(text, before: field.textBefore, after: field.textAfter)
-            transcript = transcript.map { InsertionFitter.fit($0, before: field.textBefore, after: field.textAfter) }
-        }
+        let dictation = text
+        let spokenTranscript = activeWorkflow?.transcript
+        let fitsText = appSettings.fitToSurroundingText
+        let startRead = activeField
         let target = activePasteTarget
         let field = targetField
         let finishing = activeWorkflow
@@ -955,7 +959,14 @@ final class AppState {
         Task { [weak self] in
             // An AI mode takes a few seconds; meanwhile the user may have clicked into
             // another field. Then the text goes to the clipboard, not into the wrong place.
-            if let start = await field?.value, let pid = target?.processIdentifier {
+            let atStop = await field?.value
+            // Fitted to the field as it was when the recording ended, else as at the start.
+            let read = fitsText ? (atStop?.field ?? startRead) : nil
+            let output = read.map { InsertionFitter.fit(dictation, before: $0.textBefore, after: $0.textAfter) } ?? dictation
+            let transcript = read.map { field in
+                spokenTranscript.map { InsertionFitter.fit($0, before: field.textBefore, after: field.textAfter) }
+            } ?? spokenTranscript
+            if let start = atStop?.spot, let pid = target?.processIdentifier {
                 let bundleID = target?.bundleIdentifier
                 let now = await Task.detached(priority: .userInitiated) {
                     FocusedFieldReader.focusSpot(pid: pid, bundleID: bundleID, textFieldOnly: false)
@@ -1045,6 +1056,16 @@ final class AppState {
             guard let self, let workflow, workflow === self.activeWorkflow else { return }
             self.keepTranscript(text)
         }
+    }
+
+    /// Before "Blitztext von diesem Mac entfernen" deletes the local data: a running meeting
+    /// goes with its audio, an evaluation stops, history and meetings take no more writes for
+    /// the rest of the session. The file key is retired by the cleanup itself
+    /// (`KeychainService.deleteFileKey`), so a dictation keeps no recording copy afterwards.
+    func closeLocalDataForCleanup() {
+        meeting.stopForCleanup()
+        history.closeForCleanup()
+        unfinishedRecordings = []
     }
 
     func refreshUnfinishedRecordings() {

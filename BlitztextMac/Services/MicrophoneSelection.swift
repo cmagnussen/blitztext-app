@@ -1,9 +1,10 @@
 import CoreAudio
 import Foundation
 
-/// The microphone Blitztext dictates with. AVAudioRecorder always uses the macOS default input,
-/// so a chosen microphone becomes the default input while a dictation records, and the previous
-/// default comes back afterwards. Meetings keep the macOS default. Empty choice: whatever macOS uses.
+/// The microphone Blitztext dictates with. A chosen microphone is recorded directly
+/// (`DeviceAudioCapture`, by its CoreAudio UID); the macOS default input never changes, so a
+/// call that follows the default keeps its microphone. Meetings record from the macOS default.
+/// Empty choice: whatever macOS uses.
 enum MicrophoneSelection {
     struct Device: Identifiable, Hashable {
         let id: String   // CoreAudio device UID, stable across reconnects
@@ -29,8 +30,41 @@ enum MicrophoneSelection {
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// What a recording changed, kept in the defaults until it is undone, so a crash in the
-    /// middle of a recording is repaired at the next launch.
+    /// UID of the microphone the next dictation records from directly, nil for the macOS
+    /// default: nothing chosen, or the chosen one is not connected (then the dictation falls
+    /// back to the default, as the settings say with "Nicht verbunden").
+    static var dictationDeviceUID: String? {
+        let uid = preferredUID
+        return dictationDeviceUID(preferredUID: uid, isConnected: !uid.isEmpty && device(uid: uid).map(hasInput) == true)
+    }
+
+    static func dictationDeviceUID(preferredUID: String, isConnected: Bool) -> String? {
+        preferredUID.isEmpty || !isConnected ? nil : preferredUID
+    }
+
+    /// The input the next dictation records from, for the microphone check: the chosen
+    /// microphone while it is connected, otherwise the macOS default.
+    static var dictationInput: AudioObjectID? {
+        let uid = preferredUID
+        return dictationInput(
+            preferredUID: uid,
+            chosen: uid.isEmpty ? nil : device(uid: uid).flatMap { hasInput($0) ? $0 : nil },
+            defaultInput: defaultInput
+        )
+    }
+
+    /// The chosen microphone (`chosen`, nil while unplugged) unless none is chosen, otherwise
+    /// the macOS default.
+    static func dictationInput(preferredUID: String, chosen: AudioObjectID?, defaultInput: AudioObjectID?) -> AudioObjectID? {
+        guard !preferredUID.isEmpty, let chosen else { return defaultInput }
+        return chosen
+    }
+
+    // MARK: - Builds up to 1.18 switched the macOS default input
+
+    /// What an earlier build changed while a dictation recorded: it made the chosen
+    /// microphone the macOS default and noted the switch here until it was undone. A crash
+    /// in the middle of such a recording left the note behind.
     struct Switch: Codable, Equatable {
         /// The input before the recording.
         let previousUID: String
@@ -45,75 +79,10 @@ enum MicrophoneSelection {
         set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: switchKey) }
     }
 
-    /// True while a Blitztext meeting records (`MeetingController.recordingID`). The meeting
-    /// records from the macOS default input, so a dictation then leaves it alone. A switch a
-    /// dictation left during the meeting is undone once it ends.
-    static var meetingIsRecording = false {
-        didSet {
-            if restoreIsDueAfterMeeting(wasRecording: oldValue, isRecording: meetingIsRecording, dictationIsRecording: dictationIsRecording) {
-                restore()
-            }
-        }
-    }
-
-    /// True while a dictation records (`AudioRecorder`).
-    static var dictationIsRecording = false
-
-    /// A meeting ended and no dictation still uses the chosen microphone.
-    static func restoreIsDueAfterMeeting(wasRecording: Bool, isRecording: Bool, dictationIsRecording: Bool) -> Bool {
-        wasRecording && !isRecording && !dictationIsRecording
-    }
-
-    /// Makes the chosen microphone the default input for a dictation. Meetings never call it:
-    /// a call running at the same time keeps its microphone, and while a meeting records a
-    /// dictation does not switch either. True when it changed something.
-    @discardableResult
-    static func applyForRecording() -> Bool {
-        let uid = preferredUID
-        guard shouldSwitch(preferredUID: uid, meetingIsRecording: meetingIsRecording), pendingSwitch == nil,
-              let wanted = device(uid: uid), hasInput(wanted),
-              let current = defaultInput, current != wanted,
-              let currentUID = string(current, kAudioDevicePropertyDeviceUID) else { return false }
-        // Noted before the switch, so a crash right after it is covered too.
-        pendingSwitch = Switch(previousUID: currentUID, chosenUID: uid)
-        guard setDefaultInput(wanted) else {
-            pendingSwitch = nil
-            return false
-        }
-        return true
-    }
-
-    /// Only with a chosen microphone, and never while a meeting records.
-    static func shouldSwitch(preferredUID: String, meetingIsRecording: Bool) -> Bool {
-        !preferredUID.isEmpty && !meetingIsRecording
-    }
-
-    /// The input the next dictation records from, for the microphone check: the chosen
-    /// microphone, which is the macOS input only while a dictation records.
-    static var dictationInput: AudioObjectID? {
-        let uid = preferredUID
-        return dictationInput(
-            preferredUID: uid,
-            meetingIsRecording: meetingIsRecording,
-            chosen: uid.isEmpty ? nil : device(uid: uid).flatMap { hasInput($0) ? $0 : nil },
-            defaultInput: defaultInput
-        )
-    }
-
-    /// Like `applyForRecording`: the chosen microphone (`chosen`, nil while unplugged) unless
-    /// none is chosen or a meeting records, otherwise the macOS default.
-    static func dictationInput(preferredUID: String, meetingIsRecording: Bool,
-                               chosen: AudioObjectID?, defaultInput: AudioObjectID?) -> AudioObjectID? {
-        guard shouldSwitch(preferredUID: preferredUID, meetingIsRecording: meetingIsRecording), let chosen else {
-            return defaultInput
-        }
-        return chosen
-    }
-
-    /// Puts the previous input back after a recording, and at launch after a crash. Not while
-    /// a meeting records (started during the dictation): it keeps its input until it ends.
-    static func restore() {
-        guard !meetingIsRecording, let change = pendingSwitch else { return }
+    /// At launch, once: puts back the input an earlier build left switched after a crash.
+    /// This build never switches, so the note is gone afterwards either way.
+    static func undoSwitchLeftByEarlierBuild() {
+        guard let change = pendingSwitch else { return }
         pendingSwitch = nil
         let currentUID = defaultInput.flatMap { string($0, kAudioDevicePropertyDeviceUID) }
         guard shouldRestore(currentUID: currentUID, after: change),

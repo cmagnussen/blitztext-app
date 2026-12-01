@@ -7,11 +7,15 @@ import Foundation
 /// transcribed again, deleted by hand, or for 24 hours at most.
 ///
 /// The copy is encrypted (public issue #54): a recording of the user's voice must not lie
-/// around in the clear, also with history off. Never with a Keychain question of its own: a
-/// dictation must not be what first asks the Keychain in a session (a prompt mid-dictation, or
-/// in a session started by the Jamf restart). So the file key when the session already has
-/// it (history or meetings opened it), otherwise the machine key
-/// (`KeychainService.sealDataWithoutAsking`).
+/// around in the clear, also with history off. Only with the file key from the Keychain, never
+/// with a key derived from the machine, which any process on this Mac can compute. And never
+/// with a prompt: a dictation must not be what first asks the Keychain with UI in a session (a
+/// prompt mid-dictation, or in a session started by the Jamf restart). So the key the session
+/// already has (history or meetings opened it), or one quiet question without UI
+/// (`KeychainService.sealDataWithoutAsking`). When the Keychain gives none, no copy is kept:
+/// the dictation goes on as before, a failure then loses the recording like before #45.
+/// Copies an earlier build sealed with the machine key are resealed with the file key once the
+/// session has it (`current`), or go after 24 hours like every copy.
 /// The plain recording stays in the temporary folder only while it is transcribed; a crash
 /// leaves it there and the next launch deletes it (`AudioRecorder.removeLeftoverRecordings`).
 enum UnfinishedRecordings {
@@ -42,6 +46,8 @@ enum UnfinishedRecordings {
     /// unfinished (yet).
     @MainActor private static var inProgress: Set<URL> = []
 
+    @MainActor private static var resealedThisSession = false
+
     /// Writes a sealed copy of a finished recording before it is transcribed; the recording
     /// itself stays where it is for the model. Nil when that failed; the dictation then goes
     /// on without a copy.
@@ -56,10 +62,17 @@ enum UnfinishedRecordings {
         inProgress.remove(kept)
     }
 
-    /// The unfinished recordings, newest first. Deletes those older than `keptFor` and seals
-    /// plain ones that versions 1.16.2 to 1.17 kept.
+    /// The unfinished recordings, newest first. Deletes those older than `keptFor` first, plain
+    /// ones from versions 1.16.2 to 1.17 included (their sealing needs the file key and may not
+    /// happen, they must still go after 24 hours), then seals the plain ones left.
     @MainActor static func current(now: Date = Date()) -> [Item] {
+        removeExpired(now: now)
         sealPlainRecordings()
+        // Once per session, as soon as it has the file key; copies kept later use that key.
+        if !resealedThisSession, KeychainService.hasKnownFileKey {
+            resealMachineKeyCopies(excluding: inProgress)
+            resealedThisSession = true
+        }
         return files()
             .filter { $0.pathExtension == sealedExtension && !inProgress.contains($0) }
             .compactMap { url -> Item? in
@@ -76,10 +89,16 @@ enum UnfinishedRecordings {
     /// Posted when the sweep deleted a recording, so an open menu drops its row.
     static let didChange = Notification.Name("app.blitztext.unfinished-recordings-changed")
 
-    /// Deletes recordings older than `keptFor`, without reading them.
-    @MainActor static func removeExpired(now: Date = Date()) {
+    /// Deletes recordings older than `keptFor`, sealed and plain, without reading them. Runs at
+    /// launch and when the menu lists them (`current`) and after every dictation. Tests pass
+    /// their own folder.
+    @MainActor static func removeExpired(now: Date = Date(), in directory: URL = directoryURL) {
         var removed = false
-        for url in files() where [sealedExtension, "wav"].contains(url.pathExtension) && !inProgress.contains(url) {
+        // Left by a crash in the middle of `resealMachineKeyCopies`.
+        for url in files(in: directory) where url.lastPathComponent.hasPrefix(resealPrefix) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        for url in files(in: directory) where [sealedExtension, "wav"].contains(url.pathExtension) && !inProgress.contains(url) {
             let recordedAt = (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? now
             if isExpired(recordedAt, now: now), (try? FileManager.default.removeItem(at: url)) != nil {
                 removed = true
@@ -141,8 +160,8 @@ enum UnfinishedRecordings {
         return Double(tenths) / 10
     }
 
-    private static func files() -> [URL] {
-        (try? FileManager.default.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: [.creationDateKey])) ?? []
+    private static func files(in directory: URL = directoryURL) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.creationDateKey])) ?? []
     }
 
     /// Tests pass their own folder, never Application Support.
@@ -172,6 +191,38 @@ enum UnfinishedRecordings {
         }
         return target
     }
+
+    /// Copies earlier builds sealed with the machine key move to the file key, in place (same
+    /// name, so a copy being transcribed again is still the one deleted afterwards) and with
+    /// their age, so they still go 24 hours after the dictation. A copy whose age cannot be
+    /// carried over stays as it is and expires as before. Without a file key in this session
+    /// nothing changes; nothing here asks the Keychain. Tests pass their own folder and reseal.
+    static func resealMachineKeyCopies(
+        excluding busy: Set<URL> = [],
+        in directory: URL = directoryURL,
+        reseal: (Data) -> Data? = KeychainService.resealedWithKnownKey
+    ) {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        for url in urls where url.pathExtension == sealedExtension && !busy.contains(url) {
+            guard let recordedAt = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
+                  let sealed = try? Data(contentsOf: url),
+                  let resealed = reseal(sealed) else { continue }
+            // Written beside it under a name without the extension (never listed, swept by
+            // `removeExpired`), dated, checked, then renamed over the old copy in one step.
+            let temporary = directory.appendingPathComponent("\(resealPrefix)\(UUID().uuidString)")
+            guard FileManager.default.createFile(atPath: temporary.path, contents: resealed, attributes: [.posixPermissions: 0o600]) else {
+                continue
+            }
+            try? FileManager.default.setAttributes([.creationDate: recordedAt], ofItemAtPath: temporary.path)
+            let dated = (try? temporary.resourceValues(forKeys: [.creationDateKey]).creationDate)
+                .map { abs($0.timeIntervalSince(recordedAt)) < 1 } ?? false
+            if !dated || rename(temporary.path, url.path) != 0 {
+                try? FileManager.default.removeItem(at: temporary)
+            }
+        }
+    }
+
+    static let resealPrefix = ".reseal-"
 
     /// Versions 1.16.2 to 1.17 kept the recording as a plain WAV. Sealed like a new one,
     /// without asking the Keychain.
