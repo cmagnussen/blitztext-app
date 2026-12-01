@@ -179,6 +179,13 @@ final class InsertionFitterTests: XCTestCase {
         XCTAssertEqual(InsertionFitter.fit("Hallo", before: "Text ", after: ""), "Hallo")
     }
 
+    /// "Regel.Keine Regel.": capital and no space is what a read gives that does not show
+    /// the previous sentence yet (why the field is read again when the recording ends).
+    func testCapitalAndNoSpaceComeFromAStaleRead() {
+        XCTAssertEqual(InsertionFitter.fit("Keine Regel.", before: "", after: ""), "Keine Regel.")
+        XCTAssertEqual(InsertionFitter.fit("Keine Regel.", before: "Leider auch keine Regel.", after: ""), " Keine Regel.")
+    }
+
     func testCapitalizesAtSentenceStart() {
         XCTAssertEqual(InsertionFitter.fit("danke dir.", before: "", after: ""), "Danke dir.")
         XCTAssertEqual(InsertionFitter.fit("danke dir.", before: "Hallo Anna,\n", after: ""), "Danke dir.")

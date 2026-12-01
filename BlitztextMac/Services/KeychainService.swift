@@ -52,20 +52,50 @@ enum KeychainService {
         return combined
     }
 
-    /// Seals with the file key only when this session already has it, otherwise with the
-    /// machine key. Never asks the Keychain: no prompt, no new key, also not in a session the
-    /// Jamf restart started. For files whose write must not be the first Keychain question of
-    /// a session, like a recording kept during a dictation (`UnfinishedRecordings`).
+    /// Seals with the file key only, never with a key derived from the machine: any process on
+    /// this Mac can compute that one. Never shows UI and never takes the first question of a
+    /// session, which may show the system prompt (`readMayShowUI`): the key this session already
+    /// has, or else one quiet question to the Keychain (read, or a new key when none is stored,
+    /// both without UI, also in a session the Jamf restart started). Throws
+    /// `KeychainError.keyUnavailable` when the Keychain gives none; the caller then keeps no
+    /// file. For a recording kept during a dictation (`UnfinishedRecordings`).
     static func sealDataWithoutAsking(_ data: Data) throws -> Data {
-        let key = lock.withLock { fileKeyCache.knownKey } ?? machineKey
+        let key = lock.withLock {
+            fileKeyCache.quietKey {
+                resolveFileKey(
+                    read: { withoutUserInteraction { readStoredKey(interactive: false) } },
+                    add: { data in withoutUserInteraction { addKey(data) } }
+                )
+            }
+        }
+        return try seal(data, withKnownKey: key)
+    }
+
+    /// `data` sealed with `key`; without a key it throws instead of falling back to another one.
+    static func seal(_ data: Data, withKnownKey key: SymmetricKey?) throws -> Data {
+        guard let key else { throw KeychainError.keyUnavailable }
         guard let combined = try AES.GCM.seal(data, using: key).combined else {
             throw KeychainError.saveFailed(-1)
         }
         return combined
     }
 
-    /// Opens with the file key this session already has, or with a machine-derived key.
-    /// Never asks the Keychain (see `sealDataWithoutAsking`).
+    /// True once this session has the file key. Never asks the Keychain.
+    static var hasKnownFileKey: Bool {
+        lock.withLock { fileKeyCache.knownKey } != nil
+    }
+
+    /// A recording an earlier build kept with the machine key, sealed with the file key this
+    /// session has. Nil when there is no such key yet, or the data does not open with the
+    /// machine key (already the file key, or unreadable). Never asks the Keychain.
+    static func resealedWithKnownKey(_ encrypted: Data) -> Data? {
+        guard let known = lock.withLock({ fileKeyCache.knownKey }) else { return nil }
+        return resealed(encrypted, with: known, legacyKeys: [machineKey])
+    }
+
+    /// Opens with the file key this session already has, or with the machine key that earlier
+    /// builds used for kept recordings (they are gone 24 hours later, or resealed with the
+    /// file key first, `UnfinishedRecordings`). Never asks the Keychain.
     static func openDataWithoutAsking(_ encrypted: Data) -> Data? {
         guard let box = try? AES.GCM.SealedBox(combined: encrypted) else { return nil }
         let known = lock.withLock { fileKeyCache.knownKey }
@@ -145,6 +175,8 @@ enum KeychainService {
             case unknown
             case available(SymmetricKey)
             case unavailable(since: Date)
+            /// The cleanup deleted the key: this session neither reads nor creates one again.
+            case retired
         }
 
         static let retryInterval: TimeInterval = 5 * 60
@@ -170,10 +202,40 @@ enum KeychainService {
                 isFirstAsk = false
             case .unknown:
                 isFirstAsk = true
+            case .retired:
+                return nil
             }
             let key = resolve(isFirstAsk)
             state = key.map { .available($0) } ?? .unavailable(since: now)
             return key
+        }
+
+        /// The key without taking the first question of the session: asks without UI (see
+        /// `sealDataWithoutAsking`) while nothing was asked yet, and a Keychain that gives none
+        /// then leaves the state as it was, so the question that may show UI is still to come.
+        /// After a Keychain that gave none, asks again like `key` once `retryInterval` passed.
+        mutating func quietKey(now: Date = Date(), resolve: () -> SymmetricKey?) -> SymmetricKey? {
+            switch state {
+            case .available(let key):
+                return key
+            case .unavailable(let since):
+                guard now.timeIntervalSince(since) >= Self.retryInterval else { return nil }
+                let key = resolve()
+                state = key.map { .available($0) } ?? .unavailable(since: now)
+                return key
+            case .unknown:
+                guard let key = resolve() else { return nil }
+                state = .available(key)
+                return key
+            case .retired:
+                return nil
+            }
+        }
+
+        /// After the cleanup deleted the key: no key for the rest of the session, and no new
+        /// one (a new key with nothing to protect would only be left behind in the Keychain).
+        mutating func retire() {
+            state = .retired
         }
     }
 
@@ -253,6 +315,17 @@ enum KeychainService {
         }
     }
 
+    /// Deletes the file key from the Keychain, for the cleanup that removed every file sealed
+    /// with it ("Blitztext von diesem Mac entfernen" with local data). Nothing else may call
+    /// it: a file left behind would never open again. Without UI. The session asks for no key
+    /// and creates none afterwards; the stores are closed by then (`AppState`). True when no
+    /// key is stored afterwards.
+    static func deleteFileKey() -> Bool {
+        lock.withLock { fileKeyCache.retire() }
+        let status = withoutUserInteraction { SecItemDelete(baseQuery() as CFDictionary) }
+        return status == errSecSuccess || status == errSecItemNotFound
+    }
+
     private static func addKey(_ data: Data) -> OSStatus {
         var item = baseQuery()
         item[kSecValueData as String] = data
@@ -318,11 +391,15 @@ enum KeychainService {
 
 enum KeychainError: LocalizedError {
     case saveFailed(Int)
+    /// The Keychain gave no file key; nothing is sealed with a key derived from the machine.
+    case keyUnavailable
 
     var errorDescription: String? {
         switch self {
         case .saveFailed:
             return "Daten konnten nicht verschlüsselt werden."
+        case .keyUnavailable:
+            return "Der Schlüsselbund gibt den Schlüssel nicht frei."
         }
     }
 }

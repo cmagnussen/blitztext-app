@@ -116,6 +116,57 @@ final class FileKeyTests: XCTestCase {
         XCTAssertFalse(KeychainService.readMayShowUI(isFirstAsk: true, launchedByInstaller: true))
     }
 
+    /// The quiet question of a kept recording never takes the first question of the session,
+    /// the one that may show the system prompt: a Keychain that gives no key leaves it open.
+    func testAQuietQuestionThatGetsNoKeyLeavesTheFirstQuestionOpen() {
+        var cache = KeychainService.FileKeyCache()
+        XCTAssertNil(cache.quietKey { nil })
+        var firstAsks: [Bool] = []
+        _ = cache.key { firstAsks.append($0); return nil }
+        XCTAssertEqual(firstAsks, [true])
+    }
+
+    func testAQuietQuestionThatGetsTheKeyKeepsItForTheSession() {
+        var cache = KeychainService.FileKeyCache()
+        let key = SymmetricKey(size: .bits256)
+        XCTAssertEqual(cache.quietKey { key }.map(raw), raw(key))
+        XCTAssertEqual(cache.knownKey.map(raw), raw(key))
+        XCTAssertEqual(cache.key { _ in XCTFail("asked again"); return nil }.map(raw), raw(key))
+    }
+
+    /// While the Keychain is known to be unavailable, a dictation does not ask it again.
+    func testNoQuietQuestionWhileTheKeychainIsUnavailable() {
+        var cache = KeychainService.FileKeyCache()
+        _ = cache.key { _ in nil }
+        XCTAssertNil(cache.quietKey { XCTFail("asked"); return SymmetricKey(size: .bits256) })
+    }
+
+    /// A Keychain unlocked later counts for kept recordings too: asked again, without UI, once
+    /// the retry interval has passed.
+    func testAQuietQuestionAsksAgainAfterTheRetryInterval() {
+        var cache = KeychainService.FileKeyCache()
+        let start = Date(timeIntervalSince1970: 1_793_610_660)
+        _ = cache.key(now: start) { _ in nil }
+        let key = SymmetricKey(size: .bits256)
+        XCTAssertNil(cache.quietKey(now: start.addingTimeInterval(299)) { XCTFail("asked too early"); return key })
+        var asked = 0
+        XCTAssertNil(cache.quietKey(now: start.addingTimeInterval(300)) { asked += 1; return nil })
+        XCTAssertNil(cache.quietKey(now: start.addingTimeInterval(400)) { asked += 1; return key })
+        XCTAssertEqual(cache.quietKey(now: start.addingTimeInterval(600)) { asked += 1; return key }.map(raw), raw(key))
+        XCTAssertEqual(asked, 2)
+    }
+
+    /// After the cleanup deleted the key, the session neither asks for one nor creates one:
+    /// nothing sealed may come back into the folder the cleanup removed.
+    func testARetiredKeyIsNeverAskedForAgain() {
+        var cache = KeychainService.FileKeyCache()
+        _ = cache.key { _ in SymmetricKey(size: .bits256) }
+        cache.retire()
+        XCTAssertNil(cache.knownKey)
+        XCTAssertNil(cache.key(now: Date().addingTimeInterval(3600)) { _ in XCTFail("asked"); return SymmetricKey(size: .bits256) })
+        XCTAssertNil(cache.quietKey(now: Date().addingTimeInterval(3600)) { XCTFail("asked"); return SymmetricKey(size: .bits256) })
+    }
+
     private func raw(_ key: SymmetricKey) -> Data {
         key.withUnsafeBytes { Data($0) }
     }

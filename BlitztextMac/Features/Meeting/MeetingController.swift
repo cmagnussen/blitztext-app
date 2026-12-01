@@ -38,10 +38,7 @@ final class MeetingController {
     private(set) var notice: String?
     /// The meeting being recorded. It is stored as pending from the start, so a quit or crash
     /// keeps the audio for a later evaluation.
-    private(set) var recordingID: UUID? {
-        // A dictation during the meeting must not move the meeting to another microphone.
-        didSet { MicrophoneSelection.meetingIsRecording = recordingID != nil }
-    }
+    private(set) var recordingID: UUID?
     let store: MeetingStore
     /// Lets the menu bar show that a meeting is being recorded.
     @ObservationIgnored var onPhaseChange: (() -> Void)?
@@ -246,6 +243,19 @@ final class MeetingController {
         endRecording()
         if let id { store.delete(id: id) }
         phase = .idle
+    }
+
+    /// "Blitztext von diesem Mac entfernen" with local data: a running recording goes with its
+    /// audio, an evaluation stops, and the store takes no more writes for this session. Else
+    /// quitting (`finishBeforeQuit`) or an evaluation finishing would write the meeting back
+    /// into the folder the cleanup removes.
+    func stopForCleanup() {
+        discard()
+        processingTask?.cancel()
+        processingTask = nil
+        evaluation += 1
+        phase = .idle
+        store.closeForCleanup()
     }
 
     /// Blitztext quits (menu, update, logout): close the file properly. The meeting stays

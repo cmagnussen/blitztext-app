@@ -73,6 +73,8 @@ final class TranscriptHistoryStore {
     /// file stays untouched, and what this session records waits in the side file until the
     /// key is back (`SealedStoreFiles`).
     private var isLockedOut = false
+    /// Set by the cleanup: nothing is written for the rest of the session (`closeForCleanup`).
+    private var isClosed = false
 
     /// - Parameters:
     ///   - persistent: False for snapshot and check runs: no file, no Keychain.
@@ -109,7 +111,7 @@ final class TranscriptHistoryStore {
     }
 
     func add(_ text: String, workflow: WorkflowType) {
-        guard retention != .off else { return }
+        guard retention != .off, !isClosed else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -125,9 +127,17 @@ final class TranscriptHistoryStore {
         save()
     }
 
+    /// Forgets the entries and takes no more writes until the app quits, for the cleanup that
+    /// deletes the history from disk. Else the next `prune` (the menu opening) or dictation
+    /// would write it back.
+    func closeForCleanup() {
+        entries = []
+        isClosed = true
+    }
+
     func clear() {
         entries = []
-        guard isPersistent else { return }
+        guard isPersistent, !isClosed else { return }
         files.removeMain()
         files.removePending()
         isLockedOut = false
@@ -154,7 +164,7 @@ final class TranscriptHistoryStore {
     }
 
     private func save(now: Date = Date()) {
-        guard isPersistent else { return }
+        guard isPersistent, !isClosed else { return }
         if isLockedOut {
             unlockIfKeyIsBack(now: now)
         }

@@ -122,6 +122,8 @@ actor ParakeetTranscriber {
             guard files.installed != .ultra else { return }
             let staged = files.stagedUltraDirectory
             try FileManager.default.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // FluidAudio takes a token only from the environment, which this empties.
+            HuggingFaceAccess.prepare()
             _ = try await AsrModels.download(to: staged, force: files.stagedUltraIsCutShort, version: .ultra) { progress in
                 let fraction = progress.fractionCompleted
                 progressHandler(fraction.isFinite ? min(max(fraction, 0), 1) : 0)

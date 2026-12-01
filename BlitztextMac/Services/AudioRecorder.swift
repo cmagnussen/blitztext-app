@@ -9,7 +9,11 @@ final class AudioRecorder: NSObject, AVAudioRecorderDelegate, DictationRecorder 
     var audioLevel: Float = 0
     var lastRecordingDuration: TimeInterval = 0
 
+    /// Records from the macOS default input, when no microphone is chosen or it is missing.
     private var audioRecorder: AVAudioRecorder?
+    /// Records straight from the chosen microphone; the macOS default input stays as it is.
+    private var deviceCapture: DeviceAudioCapture?
+    private var deviceCaptureStart = Date()
     private var levelTimer: Timer?
 
     /// One file per recording: deleting one after its transcription never hits the next.
@@ -66,8 +70,9 @@ final class AudioRecorder: NSObject, AVAudioRecorderDelegate, DictationRecorder 
             AVLinearPCMIsBigEndianKey: false,
         ]
 
-        MicrophoneSelection.applyForRecording()
-        MicrophoneSelection.dictationIsRecording = true
+        if let uid = MicrophoneSelection.dictationDeviceUID, startDeviceCapture(uid: uid) {
+            return
+        }
 
         do {
             audioRecorder = try AVAudioRecorder(url: fileURL, settings: settings)
@@ -75,7 +80,6 @@ final class AudioRecorder: NSObject, AVAudioRecorderDelegate, DictationRecorder 
             audioRecorder?.isMeteringEnabled = true
             guard audioRecorder?.record() == true else {
                 audioRecorder = nil
-                restoreInput()
                 errorMessage = "Die Aufnahme lie\u{00DF} sich nicht starten. Darf Blitztext das Mikrofon nutzen?"
                 return
             }
@@ -83,31 +87,58 @@ final class AudioRecorder: NSObject, AVAudioRecorderDelegate, DictationRecorder 
             recordingURL = nil
             startMetering()
         } catch {
-            restoreInput()
             errorMessage = "Aufnahme konnte nicht gestartet werden: \(error.localizedDescription)"
+        }
+    }
+
+    /// Records from the chosen microphone. False when it cannot be opened (unplugged right
+    /// now, busy): the dictation then records from the macOS default, as with no choice.
+    private func startDeviceCapture(uid: String) -> Bool {
+        do {
+            let capture = try DeviceAudioCapture(deviceUID: uid, writingTo: fileURL)
+            guard capture.start() else {
+                _ = capture.stop()
+                try? FileManager.default.removeItem(at: fileURL)
+                return false
+            }
+            deviceCapture = capture
+            deviceCaptureStart = Date()
+            isRecording = true
+            recordingURL = nil
+            startMetering()
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: fileURL)
+            return false
         }
     }
 
     func stopRecording() {
         stopMetering()
-        lastRecordingDuration = audioRecorder?.currentTime ?? 0
-        audioRecorder?.stop()
-        restoreInput()
+        if let capture = deviceCapture {
+            lastRecordingDuration = PCMRecordingWriter.reportedDuration(
+                fileSeconds: capture.stop(), elapsed: Date().timeIntervalSince(deviceCaptureStart)
+            )
+            deviceCapture = nil
+        } else {
+            lastRecordingDuration = audioRecorder?.currentTime ?? 0
+            audioRecorder?.stop()
+        }
         isRecording = false
         recordingURL = fileURL
         audioLevel = 0
     }
 
-    private func restoreInput() {
-        MicrophoneSelection.dictationIsRecording = false
-        MicrophoneSelection.restore()
-    }
-
     private func startMetering() {
         levelTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.audioRecorder?.updateMeters()
-            let power = self.audioRecorder?.averagePower(forChannel: 0) ?? -160
+            let power: Float
+            if let capture = self.deviceCapture {
+                power = capture.averagePower
+            } else {
+                self.audioRecorder?.updateMeters()
+                power = self.audioRecorder?.averagePower(forChannel: 0) ?? -160
+            }
             let normalized = max(0, min(1, (power + 50) / 50))
             self.audioLevel = normalized
         }

@@ -352,10 +352,15 @@ actor LocalTranscriptionService {
         try fileManager.createDirectory(at: downloadRoot, withIntermediateDirectories: true)
 
         do {
+            HuggingFaceAccess.prepare()
             let downloadedURL = try await WhisperKit.download(
                 variant: normalizedName,
                 downloadBase: downloadRoot,
-                from: Self.modelRepo
+                from: Self.modelRepo,
+                // Empty, not nil: with nil, swift-transformers sends the token from the user's
+                // Hugging Face folder or environment.
+                token: HuggingFaceAccess.noToken,
+                endpoint: HuggingFaceAccess.endpoint
             ) { progress in
                 let fraction = progress.fractionCompleted
                 progressHandler(fraction.isFinite ? fraction : 0)
@@ -478,7 +483,10 @@ actor LocalTranscriptionService {
         // Reentrancy guard: a second dictation during a slow load waits for this one
         // instead of starting another full load and compile.
         let task = Task<WhisperKit, Error> {
-            try await WhisperKit(
+            // Loads its tokenizer only from disk, fetched without sign-in when missing
+            // (`LocalTokenizerWhisperKit`), never WhisperKit's own download with a token.
+            HuggingFaceAccess.prepare()
+            return try await LocalTokenizerWhisperKit(
                 modelFolder: url.path,
                 tokenizerFolder: AppSupportPaths.whisperKitTokenizersDirectoryURL,
                 verbose: false,

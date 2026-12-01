@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 
 /// Kept dictations are sealed (public issue #54). Every test works in a folder of its own,
@@ -43,14 +44,88 @@ final class UnfinishedRecordingsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: recording.path))
     }
 
-    /// The real seal of a kept recording: a session that never asked the Keychain (as in
-    /// this test process) uses the machine key, and opening works without asking either.
-    func testSealWithoutAskingRoundTrips() throws {
+    /// A kept recording is sealed with the file key or not kept at all: never with a key
+    /// derived from the machine, which any process on this Mac can compute. (The Keychain
+    /// question itself is not run here; tests never touch the real Keychain.)
+    func testWithoutTheFileKeyNothingIsSealed() throws {
         let audio = Data("RIFF voice of the user".utf8)
-        let sealed = try KeychainService.sealDataWithoutAsking(audio)
+        XCTAssertThrowsError(try KeychainService.seal(audio, withKnownKey: nil)) { error in
+            guard case KeychainError.keyUnavailable = error else { return XCTFail("unexpected \(error)") }
+        }
+        let target = folder.appendingPathComponent("Unfinished")
+        let kept = UnfinishedRecordings.writeSealed(
+            contentsOf: try recording(), seconds: 2, seal: { try KeychainService.seal($0, withKnownKey: nil) }, in: target
+        )
+        XCTAssertNil(kept)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target.path), [])
+    }
+
+    func testTheFileKeySealsAndOpens() throws {
+        let audio = Data("RIFF voice of the user".utf8)
+        let key = SymmetricKey(size: .bits256)
+        let sealed = try KeychainService.seal(audio, withKnownKey: key)
         XCTAssertNil(sealed.range(of: Data("voice".utf8)))
-        XCTAssertEqual(KeychainService.openDataWithoutAsking(sealed), audio)
-        XCTAssertNil(KeychainService.openDataWithoutAsking(Data("not sealed".utf8)))
+        XCTAssertEqual(try AES.GCM.open(AES.GCM.SealedBox(combined: sealed), using: key), audio)
+    }
+
+    /// Copies an earlier build sealed with the machine key move to the file key in place: same
+    /// name (a copy being transcribed again is still the one deleted afterwards), same age,
+    /// private, no temporary file left.
+    func testMachineKeyCopiesAreResealedInPlaceWithTheirAge() throws {
+        let recorded = Date(timeIntervalSince1970: 1_793_610_660)
+        let old = try XCTUnwrap(UnfinishedRecordings.writeSealed(
+            contentsOf: try recording(), seconds: 42.5, seal: Self.seal, recordedAt: recorded, in: folder
+        ))
+        let fileKeyCopy = try XCTUnwrap(UnfinishedRecordings.writeSealed(
+            contentsOf: try recording(), seconds: 3, seal: { Data("FILEKEY".utf8) + $0 }, in: folder
+        ))
+        let untouched = try Data(contentsOf: fileKeyCopy)
+
+        UnfinishedRecordings.resealMachineKeyCopies(in: folder) { sealed in
+            // Stand-in: only data the machine key opens is resealed.
+            Self.open(sealed).map { Data("FILEKEY".utf8) + $0 }
+        }
+
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { !$0.hasSuffix(".wav") }.sorted()
+        XCTAssertEqual(names, [old.lastPathComponent, fileKeyCopy.lastPathComponent].sorted())
+        XCTAssertTrue(try Data(contentsOf: old).starts(with: Data("FILEKEY".utf8)))
+        XCTAssertEqual(try Data(contentsOf: fileKeyCopy), untouched)
+        let created = try old.resourceValues(forKeys: [.creationDateKey]).creationDate
+        XCTAssertEqual(created?.timeIntervalSince1970 ?? 0, recorded.timeIntervalSince1970, accuracy: 1)
+        let permissions = try FileManager.default.attributesOfItem(atPath: old.path)[.posixPermissions] as? NSNumber
+        XCTAssertEqual(permissions?.intValue, 0o600)
+    }
+
+    /// Plain recordings from 1.16.2 to 1.17 that could not be sealed (no file key) still go
+    /// after 24 hours, like sealed ones; younger ones stay.
+    @MainActor
+    func testExpiredPlainAndSealedRecordingsGo() throws {
+        let now = Date(timeIntervalSince1970: 1_793_610_660)
+        func file(_ name: String, hoursAgo: Double) throws -> URL {
+            let url = folder.appendingPathComponent(name)
+            try Data("RIFF voice".utf8).write(to: url)
+            try FileManager.default.setAttributes([.creationDate: now.addingTimeInterval(-hoursAgo * 3600)], ofItemAtPath: url.path)
+            return url
+        }
+        let oldPlain = try file("recording-old.wav", hoursAgo: 25)
+        let oldSealed = try file("dictation-old-10.sealed", hoursAgo: 24.5)
+        let freshPlain = try file("recording-fresh.wav", hoursAgo: 2)
+        let freshSealed = try file("dictation-fresh-10.sealed", hoursAgo: 23)
+
+        UnfinishedRecordings.removeExpired(now: now, in: folder)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: oldPlain.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: oldSealed.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: freshPlain.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: freshSealed.path))
+    }
+
+    func testWithoutAFileKeyOldCopiesStayAsTheyAre() throws {
+        let old = try XCTUnwrap(UnfinishedRecordings.writeSealed(contentsOf: try recording(), seconds: 1, seal: Self.seal, in: folder))
+        let before = try Data(contentsOf: old)
+        UnfinishedRecordings.resealMachineKeyCopies(in: folder) { _ in nil }
+        XCTAssertEqual(try Data(contentsOf: old), before)
     }
 
     func testLengthTravelsInTheName() {

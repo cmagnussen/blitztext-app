@@ -32,6 +32,8 @@ actor SpeakerDiarizer {
         let task = Task {
             try FileManager.default.createDirectory(at: Self.modelsDirectoryURL, withIntermediateDirectories: true)
             let manager = OfflineDiarizerManager()
+            // FluidAudio takes a token only from the environment, which this empties.
+            HuggingFaceAccess.prepare()
             try await manager.prepareModels(directory: Self.modelsDirectoryURL)
             var url = Self.modelsDirectoryURL
             var values = URLResourceValues()

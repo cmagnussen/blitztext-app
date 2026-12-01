@@ -444,7 +444,9 @@ struct AboutBlitztextSection: View {
                 Toggle("Einstellungen, API-Keys und Modelle l\u{00F6}schen", isOn: $deleteLocalDataOnCleanup)
                     .toggleStyle(.trailingSwitch)
 
-                Text("Entfernt auch den Anmeldestart. Danach Blitztext beenden und die App aus /Applications l\u{00F6}schen.")
+                Text(deleteLocalDataOnCleanup
+                    ? "Entfernt auch den Anmeldestart. Blitztext beendet sich danach, dann die App aus /Applications l\u{00F6}schen."
+                    : "Entfernt auch den Anmeldestart. Danach Blitztext beenden und die App aus /Applications l\u{00F6}schen.")
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -509,6 +511,11 @@ struct AboutBlitztextSection: View {
         cleanupStatusText = nil
         cleanupErrorText = nil
 
+        if deleteLocalDataOnCleanup {
+            // First, so nothing running writes history, meetings or a kept recording back
+            // into the folder (and seals it with a new key) after it is gone.
+            appState.closeLocalDataForCleanup()
+        }
         let report = deleteLocalDataOnCleanup
             ? BlitztextCleanupService.cleanupUserData()
             : BlitztextCleanupService.removeLaunchAtLoginRegistration()
@@ -519,22 +526,36 @@ struct AboutBlitztextSection: View {
             appState.aiKeyRevision += 1
         }
 
-        if report.failedItems.isEmpty {
-            cleanupStatusText = deleteLocalDataOnCleanup
-                ? "Anmeldestart und lokale Daten wurden bereinigt. Jetzt Blitztext beenden und aus /Applications löschen."
-                : "Anmeldestart wurde deaktiviert. Jetzt Blitztext beenden und aus /Applications löschen."
-            showCleanupOptions = false
+        let urlsToReveal = report.knownInstallBundleURLs.isEmpty
+            ? [BlitztextInstallLocationService.bundleURL]
+            : report.knownInstallBundleURLs
+        let failureSummary = report.failedItems
+            .map { "\($0.name): \($0.errorDescription)" }
+            .joined(separator: "\n")
 
-            let urlsToReveal = report.knownInstallBundleURLs.isEmpty
-                ? [BlitztextInstallLocationService.bundleURL]
-                : report.knownInstallBundleURLs
+        if deleteLocalDataOnCleanup {
+            // Without its data this session must not go on: a new recording would write audio
+            // that no store takes any more. Blitztext quits, also after a partial cleanup,
+            // which says first what is left.
+            if !report.failedItems.isEmpty {
+                let alert = NSAlert()
+                alert.messageText = "Nicht alles konnte bereinigt werden"
+                alert.informativeText = failureSummary + "\n\nBlitztext wird jetzt beendet."
+                alert.alertStyle = .warning
+                alert.runModal()
+            }
+            revealInFinder(urls: urlsToReveal)
+            NSApp.terminate(nil)
+            return
+        }
+
+        if report.failedItems.isEmpty {
+            cleanupStatusText = "Anmeldestart wurde deaktiviert. Jetzt Blitztext beenden und aus /Applications löschen."
+            showCleanupOptions = false
             revealInFinder(urls: urlsToReveal)
             return
         }
 
-        let failureSummary = report.failedItems
-            .map { "\($0.url.lastPathComponent): \($0.errorDescription)" }
-            .joined(separator: "\n")
         cleanupErrorText = "Nicht alles konnte bereinigt werden:\n\(failureSummary)"
     }
 
@@ -570,6 +591,7 @@ struct CustomizeSettingsView: View {
     @State private var newTerm = ""
     @State private var newSpoken = ""
     @State private var newWritten = ""
+    @State private var transferStatus: String?
     @State private var showsImproverPrompt = false
     @State private var showsDampfPrompt = false
 
@@ -1083,6 +1105,27 @@ struct CustomizeSettingsView: View {
                 }
             }
 
+            SettingsSection(title: "Kopieren und Einf\u{00FC}gen") {
+                Text("Nimmt das ganze W\u{00F6}rterbuch als Text mit, zum Beispiel auf das iPhone. Eine Zeile pro Eintrag, Ersetzungen als \u{201E}gesprochen -> geschrieben\u{201C}. Beim Einf\u{00FC}gen kommt nur Neues dazu, nichts wird ersetzt oder gel\u{00F6}scht.")
+                    .font(.ui(12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    Button("Kopieren") { copyDictionary() }
+                        .disabled(appState.textImprovementSettings.customTerms.isEmpty && appState.textImprovementSettings.replacements.isEmpty)
+                    Button("Einf\u{00FC}gen") { pasteDictionary() }
+                }
+                .font(.ui(12))
+
+                if let transferStatus {
+                    Text(transferStatus)
+                        .font(.ui(12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             SettingsSection(title: "F\u{00FC}llw\u{00F6}rter") {
                 Toggle("\u{201E}\u{00C4}h\u{201C} und \u{201E}\u{00E4}hm\u{201C} entfernen", isOn: $appState.appSettings.removeFillerWordsEnabled)
                     .toggleStyle(.trailingSwitch)
@@ -1122,6 +1165,33 @@ struct CustomizeSettingsView: View {
             appState.textImprovementSettings.customTerms.append(trimmed)
         }
         newTerm = ""
+    }
+
+    /// All terms, then all replacements, as text on the clipboard.
+    private func copyDictionary() {
+        let text = DictionaryTransfer.format(
+            terms: appState.textImprovementSettings.customTerms,
+            replacements: appState.textImprovementSettings.replacements
+        )
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        transferStatus = DictionaryTransfer.copyMessage(terms: appState.textImprovementSettings.customTerms, replacements: appState.textImprovementSettings.replacements)
+    }
+
+    /// Merges the clipboard text into the dictionary. One assignment, so it is saved like
+    /// any other change.
+    private func pasteDictionary() {
+        let text = NSPasteboard.general.string(forType: .string) ?? ""
+        var settings = appState.textImprovementSettings
+        let result = DictionaryTransfer.merge(
+            DictionaryTransfer.parse(text),
+            terms: &settings.customTerms,
+            replacements: &settings.replacements
+        )
+        withAnimation(.easeOut(duration: 0.15)) {
+            appState.textImprovementSettings = settings
+        }
+        transferStatus = result.message
     }
 }
 
@@ -1379,9 +1449,8 @@ struct MicrophonePickerRow: View {
                 .buttonStyle(.borderless)
                 .help("Mikrofone neu suchen")
             }
-            // Public issue #55: the switch is system-wide until dictation records on the device
-            // itself; say so, since a call using the default follows it.
-            Text("Gilt f\u{00FC}r Diktate. W\u{00E4}hrend der Aufnahme stellt Blitztext es auch in macOS ein, danach wieder zur\u{00FC}ck. Apps, die gerade mit dem macOS-Standard aufnehmen, etwa ein Call, wechseln so lange mit. Meetings bleiben beim macOS-Standard, damit ein laufender Call sein Mikrofon beh\u{00E4}lt.")
+            // Public issue #55: dictation records from the device itself, the macOS input stays.
+            Text("Gilt f\u{00FC}r Diktate. Blitztext nimmt direkt von diesem Mikrofon auf, die Einstellung in macOS bleibt, wie sie ist. Ist es nicht verbunden, nimmt Blitztext den macOS-Standard. Meetings nehmen immer mit dem macOS-Standard auf.")
                 .font(.ui(12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
