@@ -176,6 +176,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             name: .chooseAudioFile,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(chooseMeetingAudioFile),
+            name: .chooseMeetingAudioFile,
+            object: nil
+        )
 
         didFinishLaunching = true
         DispatchQueue.main.async { [weak self] in
@@ -252,6 +258,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// A recording with several people, evaluated as a meeting. Like `chooseAudioFile`; after
+    /// "Auswerten" the popover opens on the evaluation, after a cancel where it was.
+    @objc private func chooseMeetingAudioFile() {
+        // The buttons are disabled while a meeting runs; should a click still get here, it
+        // shows that meeting instead of a panel whose file would be ignored.
+        guard appState.meeting.canEvaluateFile else {
+            appState.meetingEntry = .start
+            appState.page = .meeting
+            showPopover()
+            return
+        }
+        // Closing the popover shows the main page next time (`popoverDidClose`).
+        let origin = appState.page
+        popover.performClose(nil)
+        appState.isPopoverShown = false
+        NSApp.activate(ignoringOtherApps: true)
+
+        let panel = NSOpenPanel()
+        panel.title = "Aufnahme als Meeting auswerten"
+        panel.message = "Aufnahme mit mehreren Personen w\u{00E4}hlen, zum Beispiel ein Interview"
+        panel.prompt = "Auswerten"
+        panel.allowedContentTypes = [.audio]
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            appState.meeting.evaluate(fileAt: url)
+            // Like the meeting pill (`AppState.openMeeting`): the running evaluation, not the list.
+            appState.meetingEntry = .start
+            appState.page = .meeting
+        } else {
+            appState.page = origin
+        }
+        showPopover()
     }
 
     private func transcribeAudioFile(_ url: URL) {

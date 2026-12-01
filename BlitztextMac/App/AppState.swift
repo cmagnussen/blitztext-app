@@ -1297,6 +1297,7 @@ extension Notification.Name {
     static let showWhatsNew = Notification.Name("showWhatsNew")
     static let showPopover = Notification.Name("showPopover")
     static let openSettings = Notification.Name("openSettings")
+    static let chooseMeetingAudioFile = Notification.Name("chooseMeetingAudioFile")
 }
 
 struct LastInsertion {
