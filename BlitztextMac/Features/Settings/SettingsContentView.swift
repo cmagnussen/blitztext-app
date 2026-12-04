@@ -345,8 +345,7 @@ struct LaunchAtLoginSection: View {
 struct AppLanguageSection: View {
     var appState: AppState
     @State private var chosenLanguage = AppLanguage.stored()
-    @State private var needsRestart = false
-    private let launchLanguage = AppLanguage.stored()
+    @State private var needsRestart = AppLanguage.stored().restartPending
 
     var body: some View {
         SettingsSection(title: "Sprache der App") {
@@ -364,7 +363,7 @@ struct AppLanguageSection: View {
                 .controlSize(.small)
                 .onChange(of: chosenLanguage) { _, language in
                     language.store()
-                    needsRestart = language != launchLanguage
+                    needsRestart = language.restartPending
                 }
             }
 
@@ -1514,5 +1513,12 @@ struct MicrophonePickerRow: View {
             MicrophoneSelection.preferredUID = newValue
         }
         .onAppear { devices = MicrophoneSelection.inputDevices() }
+    }
+}
+
+private extension AppLanguage {
+    /// Compares against the bundle language the system fixed at launch.
+    var restartPending: Bool {
+        AppLanguage.needsRestart(selected: self, launchLocalization: Bundle.main.preferredLocalizations.first, systemPreferred: Locale.preferredLanguages)
     }
 }

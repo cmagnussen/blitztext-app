@@ -40,4 +40,17 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertEqual(AppLanguage.defaultDictationLanguage(preferredLocalizations: ["fr"]), "de")
         XCTAssertEqual(AppLanguage.defaultDictationLanguage(preferredLocalizations: []), "de")
     }
+
+    func testNeedsRestart() {
+        func check(_ l: AppLanguage, launch: String?, sys: [String] = []) -> Bool {
+            AppLanguage.needsRestart(selected: l, launchLocalization: launch, systemPreferred: sys)
+        }
+        XCTAssertTrue(check(.english, launch: "de"))
+        XCTAssertFalse(check(.german, launch: "de"))
+        XCTAssertFalse(check(.system, launch: "en", sys: ["en-US"]))
+        XCTAssertTrue(check(.system, launch: "en", sys: ["de-DE"]))
+        XCTAssertFalse(check(.german, launch: nil))
+        XCTAssertFalse(check(.german, launch: "fr"))
+        XCTAssertFalse(check(.system, launch: "de", sys: ["fr-FR"]))
+    }
 }

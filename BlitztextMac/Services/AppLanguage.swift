@@ -28,4 +28,13 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     static func defaultDictationLanguage(preferredLocalizations: [String]) -> String {
         preferredLocalizations.first?.hasPrefix("en") == true ? "en" : "de"
     }
+
+    /// True when the language the app would use after a restart differs from the one it started with.
+    static func needsRestart(selected: AppLanguage, launchLocalization: String?, systemPreferred: [String]) -> Bool {
+        func resolve(_ codes: [String]) -> String {
+            codes.lazy.map { $0.lowercased() }.compactMap { $0.hasPrefix("en") ? "en" : $0.hasPrefix("de") ? "de" : nil }.first ?? "de"
+        }
+        let after = selected == .system ? resolve(systemPreferred) : selected.rawValue
+        return after != resolve(launchLocalization.map { [$0] } ?? [])
+    }
 }
