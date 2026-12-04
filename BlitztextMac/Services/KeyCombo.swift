@@ -32,7 +32,8 @@ struct KeyCombo: Codable, Hashable {
         if modifiers.contains(.option) { parts.append("⌥") }
         if modifiers.contains(.shift) { parts.append("⇧") }
         if modifiers.contains(.command) { parts.append("⌘") }
-        parts.append(keyLabel)
+        // The stored fallback "Taste N" is translated for display only.
+        parts.append(keyLabel == "Taste \(keyCode)" ? String(localized: "Taste \(Int(keyCode))") : keyLabel)
         return parts.joined(separator: " + ")
     }
 
@@ -73,7 +74,8 @@ struct KeyCombo: Codable, Hashable {
         let characters = event.charactersIgnoringModifiers?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .uppercased() ?? ""
-        return characters.isEmpty ? String(localized: "Taste \(Int(keyCode))") : characters
+        // Stored as German: the label is saved with the shortcut and must not depend on the language.
+        return characters.isEmpty ? "Taste \(keyCode)" : characters
     }
 
     private static let specialKeyLabels: [UInt32: String] = [

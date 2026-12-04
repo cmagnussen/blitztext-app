@@ -22,7 +22,11 @@ struct MeetingRecord: Codable, Equatable, Identifiable {
     /// "Meeting am 17. Okt. 2026, 11:58": in the language of the app. The title is stored
     /// as it is; a meeting keeps the language it was recorded in.
     static func title(startedAt date: Date) -> String {
-        let when = date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "de")))
+        // The date follows the language only when the text did; without a translation of
+        // "Meeting am" (any bundle without it) the title stays German as before.
+        let translated = String(localized: "Meeting am %@") != "Meeting am %@"
+        let locale = Locale(identifier: translated ? Bundle.main.preferredLocalizations.first ?? "de" : "de_DE")
+        let when = date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale))
         return String(localized: "Meeting am \(when)")
     }
 

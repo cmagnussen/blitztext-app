@@ -17,7 +17,7 @@ struct CustomModesSection: View {
     /// Templates whose name is not taken yet, as on iOS.
     private var openTemplates: [CustomModeTemplate] {
         let names = Set(modes.map(\.name))
-        return CustomModeTemplate.all.filter { !names.contains($0.name) && !names.contains($0.displayName) }
+        return CustomModeTemplate.all.filter { names.isDisjoint(with: $0.takenNames()) }
     }
 
     var body: some View {
