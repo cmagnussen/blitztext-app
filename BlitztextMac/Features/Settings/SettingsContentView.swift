@@ -542,7 +542,7 @@ struct AboutBlitztextSection: View {
         let details = [
             "Spracherkennung: \(LocalTranscriptionModel.displayName(for: appState.selectedLocalModelName))",
             "K\u{00FC}rzel: \(appState.appSettings.hotkeyMode == .hold ? "Halten" : "Dr\u{00FC}cken")",
-            "KI-Modi: \(appState.appSettings.rewriteEngine.displayName)",
+            "KI-Modi: \(appState.appSettings.rewriteEngine.rawValue)",
             "Updates: \(appState.appUpdateService.isManagedByDeviceManagement ? "Ger\u{00E4}teverwaltung" : "in der App")",
         ]
         guard let url = FeedbackMail.url(details: details), NSWorkspace.shared.open(url) else {

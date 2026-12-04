@@ -22,7 +22,7 @@ enum FeedbackMail {
         components.path = address
         components.queryItems = [
             URLQueryItem(name: "subject", value: "Blitztext Feedback (\(platform) \(version), Build \(build))"),
-            URLQueryItem(name: "body", value: "\n\n\n---\nBitte oberhalb der Linie schreiben. Diese Angaben helfen uns beim Nachvollziehen, du kannst sie auch löschen:\n" + facts.joined(separator: "\n")),
+            URLQueryItem(name: "body", value: "\n\n\n---\n" + String(localized: "Bitte oberhalb der Linie schreiben. Diese Angaben helfen uns beim Nachvollziehen, du kannst sie auch löschen:") + "\n" + facts.joined(separator: "\n")),
         ]
         return components.url
     }
