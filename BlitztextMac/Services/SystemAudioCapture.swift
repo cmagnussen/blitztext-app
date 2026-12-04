@@ -19,7 +19,7 @@ final class SystemAudioCapture {
     struct Failure: LocalizedError {
         let step: String
         let status: OSStatus
-        var errorDescription: String? { "Systemton: \(step) fehlgeschlagen (\(status))." }
+        var errorDescription: String? { String(localized: "Systemton: \(step) fehlgeschlagen (\(Int(status))).") }
     }
 
     /// No sound for this long means the clocking device stopped.
@@ -65,7 +65,7 @@ final class SystemAudioCapture {
         description.name = "Blitztext"
         description.isPrivate = true
         description.muteBehavior = .unmuted
-        try check(AudioHardwareCreateProcessTap(description, &tapID), "Tap anlegen")
+        try check(AudioHardwareCreateProcessTap(description, &tapID), String(localized: "Tap anlegen"))
         tapUUID = description.uuid
 
         let format = try tapFormat()
@@ -140,12 +140,12 @@ final class SystemAudioCapture {
                 [kAudioSubTapDriftCompensationKey: true, kAudioSubTapUIDKey: tapUUID.uuidString],
             ],
         ]
-        try check(AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateID), "Ger\u{00E4}t anlegen")
+        try check(AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateID), String(localized: "Ger\u{00E4}t anlegen"))
         let format = try tapFormat()
         try check(AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { [weak self] _, input, _, _, _ in
             self?.deliver(input, format: format)
-        }, "Aufnahme vorbereiten")
-        try check(AudioDeviceStart(aggregateID, procID), "Aufnahme starten")
+        }, String(localized: "Aufnahme vorbereiten"))
+        try check(AudioDeviceStart(aggregateID, procID), String(localized: "Aufnahme starten"))
     }
 
     private func stopDevice() {
@@ -160,9 +160,9 @@ final class SystemAudioCapture {
 
     private func tapFormat() throws -> AVAudioFormat {
         var streamDescription = AudioStreamBasicDescription()
-        try check(CoreAudioProperty.read(tapID, kAudioTapPropertyFormat, into: &streamDescription), "Format lesen")
+        try check(CoreAudioProperty.read(tapID, kAudioTapPropertyFormat, into: &streamDescription), String(localized: "Format lesen"))
         guard let format = AVAudioFormat(streamDescription: &streamDescription) else {
-            throw Failure(step: "Format lesen", status: kAudioHardwareUnspecifiedError)
+            throw Failure(step: String(localized: "Format lesen"), status: kAudioHardwareUnspecifiedError)
         }
         return format
     }
@@ -341,7 +341,7 @@ enum CoreAudioProperty {
         let status = read(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, into: &device)
         guard status == noErr, let uid = string(device, kAudioDevicePropertyDeviceUID) else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(status), userInfo: [
-                NSLocalizedDescriptionKey: "Kein Ausgabegerät gefunden.",
+                NSLocalizedDescriptionKey: String(localized: "Kein Ausgabegerät gefunden."),
             ])
         }
         return uid

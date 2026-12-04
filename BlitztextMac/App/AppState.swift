@@ -267,18 +267,18 @@ final class AppState {
         case .tapTalk, .localTapTalk:
             let modelName = selectedLocalModelName
             return LocalTranscriptionService.isModelInstalled(modelName)
-                ? "Lokal: \(LocalTranscriptionModel.displayName(for: modelName))."
-                : "Spracherkennung noch nicht geladen."
+                ? String(localized: "Lokal: \(LocalTranscriptionModel.displayName(for: modelName)).")
+                : String(localized: "Spracherkennung noch nicht geladen.")
         case .textImprover, .dampfAblassen, .emojiText:
             guard canRewrite else {
-                return "Braucht Apple Intelligence oder einen API-Key."
+                return String(localized: "Braucht Apple Intelligence oder einen API-Key.")
             }
             return type.subtitle
         case .custom(let id):
-            guard let mode = appSettings.customMode(id: id) else { return "Diesen Modus gibt es nicht mehr." }
-            guard mode.hasInstruction else { return "Ohne Anweisung: wortgenau." }
+            guard let mode = appSettings.customMode(id: id) else { return String(localized: "Diesen Modus gibt es nicht mehr.") }
+            guard mode.hasInstruction else { return String(localized: "Ohne Anweisung: wortgenau.") }
             guard canRewrite else {
-                return "Braucht Apple Intelligence oder einen API-Key."
+                return String(localized: "Braucht Apple Intelligence oder einen API-Key.")
             }
             return type.subtitle
         }
@@ -400,8 +400,8 @@ final class AppState {
 
     var localModelDownloadButtonTitle: String {
         selectedLocalModelIsInstalled
-            ? "\(LocalTranscriptionModel.displayName(for: selectedLocalModelName)) ist installiert"
-            : "\(LocalTranscriptionModel.displayName(for: selectedLocalModelName)) installieren"
+            ? String(localized: "\(LocalTranscriptionModel.displayName(for: selectedLocalModelName)) ist installiert")
+            : String(localized: "\(LocalTranscriptionModel.displayName(for: selectedLocalModelName)) installieren")
     }
 
     // MARK: - Settings
@@ -603,7 +603,7 @@ final class AppState {
 
         let modelName = selectedLocalModelName
         localModelDownloadProgress = 0
-        localModelDownloadStatusText = "Download startet..."
+        localModelDownloadStatusText = String(localized: "Download startet...")
         localModelDownloadErrorText = nil
 
         Task {
@@ -615,13 +615,13 @@ final class AppState {
                         guard let self else { return }
                         let clampedProgress = min(max(progress, 0), 1)
                         self.localModelDownloadProgress = clampedProgress
-                        self.localModelDownloadStatusText = "Download \(Int(clampedProgress * 100)) %"
+                        self.localModelDownloadStatusText = String(localized: "Download \(Int(clampedProgress * 100)) %")
                     }
                 }
 
                 appSettings.selectedLocalTranscriptionModelName = LocalTranscriptionService.normalizedModelName(modelName)
                 localModelDownloadProgress = nil
-                localModelDownloadStatusText = "\(LocalTranscriptionModel.displayName(for: modelName)) ist installiert."
+                localModelDownloadStatusText = String(localized: "\(LocalTranscriptionModel.displayName(for: modelName)) ist installiert.")
                 localModelDownloadErrorText = nil
 
                 try? await LocalTranscriptionService.shared.prepare(modelName: modelName)
@@ -654,7 +654,7 @@ final class AppState {
         accessibilityPermissionGranted = trusted
         guard trusted else {
             copyToClipboard(text)
-            let message = "Einf\u{00FC}gen braucht die Bedienungshilfen. Der Text liegt in der Zwischenablage."
+            let message = String(localized: "Einf\u{00FC}gen braucht die Bedienungshilfen. Der Text liegt in der Zwischenablage.")
             menuBarStatus = .error(activeWorkflow?.type, message)
             scheduleMenuBarStatusReset(after: RecordingIndicatorNotice.errorSeconds(for: message))
             return
@@ -1022,7 +1022,7 @@ final class AppState {
         lastInsertion = nil
         guard let pid = last.target?.processIdentifier else {
             copyToClipboard(last.transcript)
-            lastInsertionNotice = "Ersetzen ging hier nicht. Der wortgenaue Text liegt in der Zwischenablage."
+            lastInsertionNotice = String(localized: "Ersetzen ging hier nicht. Der wortgenaue Text liegt in der Zwischenablage.")
             return
         }
         Task { [weak self] in
@@ -1035,7 +1035,7 @@ final class AppState {
                 self.lastInsertionNotice = nil
             } else {
                 self.copyToClipboard(last.transcript)
-                self.lastInsertionNotice = "Ersetzen ging in dieser App nicht. Der wortgenaue Text liegt in der Zwischenablage."
+                self.lastInsertionNotice = String(localized: "Ersetzen ging in dieser App nicht. Der wortgenaue Text liegt in der Zwischenablage.")
             }
         }
     }

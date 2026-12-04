@@ -15,7 +15,7 @@ enum RecordingFile {
             switch self {
             case .empty(let read, let expected):
                 let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1))
-                return "Die Aufnahme kam leer an (\(read.formatted(format)) von \(expected.formatted(format)) Sekunden). Bitte versuch es noch einmal und melde es über „Feedback senden“, wenn es bleibt."
+                return String(localized: "Die Aufnahme kam leer an (\(read.formatted(format)) von \(expected.formatted(format)) Sekunden). Bitte versuch es noch einmal und melde es über „Feedback senden“, wenn es bleibt.")
             }
         }
     }

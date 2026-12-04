@@ -397,9 +397,9 @@ enum KeychainError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .saveFailed:
-            return "Daten konnten nicht verschlüsselt werden."
+            return String(localized: "Daten konnten nicht verschlüsselt werden.")
         case .keyUnavailable:
-            return "Der Schlüsselbund gibt den Schlüssel nicht frei."
+            return String(localized: "Der Schlüsselbund gibt den Schlüssel nicht frei.")
         }
     }
 }

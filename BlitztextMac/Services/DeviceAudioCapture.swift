@@ -18,8 +18,8 @@ final class DeviceAudioCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDe
 
         var errorDescription: String? {
             switch self {
-            case .deviceMissing: "Das gew\u{00E4}hlte Mikrofon ist nicht verbunden."
-            case .cannotUseDevice: "Das gew\u{00E4}hlte Mikrofon l\u{00E4}sst sich nicht nutzen."
+            case .deviceMissing: String(localized: "Das gew\u{00E4}hlte Mikrofon ist nicht verbunden.")
+            case .cannotUseDevice: String(localized: "Das gew\u{00E4}hlte Mikrofon l\u{00E4}sst sich nicht nutzen.")
             }
         }
     }

@@ -64,8 +64,8 @@ enum BlitztextCleanupService {
         )
         let failure = CleanupItemFailure(
             url: linked.link,
-            errorDescription: "Daten liegen \u{00FC}ber einen Verweis in \(linked.target.path). Damit sie lesbar bleiben, beh\u{00E4}lt die Bereinigung den Ordner \(dataFolder.path) mit dem Verweis und den Schl\u{00FC}ssel im Schl\u{00FC}sselbund. Erst den Ordner \(linked.target.path) l\u{00F6}schen, dann erneut bereinigen.",
-            label: "Schl\u{00FC}sselbund"
+            errorDescription: String(localized: "Daten liegen \u{00FC}ber einen Verweis in \(linked.target.path). Damit sie lesbar bleiben, beh\u{00E4}lt die Bereinigung den Ordner \(dataFolder.path) mit dem Verweis und den Schl\u{00FC}ssel im Schl\u{00FC}sselbund. Erst den Ordner \(linked.target.path) l\u{00F6}schen, dann erneut bereinigen."),
+            label: String(localized: "Schl\u{00FC}sselbund")
         )
         return CleanupReport(
             removedURLs: report.removedURLs,
@@ -117,8 +117,8 @@ enum BlitztextCleanupService {
         guard delete() else {
             let failure = CleanupItemFailure(
                 url: folder,
-                errorDescription: "Der Schl\u{00FC}ssel f\u{00FC}r die lokalen Dateien lie\u{00DF} sich nicht aus dem Schl\u{00FC}sselbund l\u{00F6}schen.",
-                label: "Schl\u{00FC}sselbund"
+                errorDescription: String(localized: "Der Schl\u{00FC}ssel f\u{00FC}r die lokalen Dateien lie\u{00DF} sich nicht aus dem Schl\u{00FC}sselbund l\u{00F6}schen."),
+                label: String(localized: "Schl\u{00FC}sselbund")
             )
             return CleanupReport(
                 removedURLs: report.removedURLs,

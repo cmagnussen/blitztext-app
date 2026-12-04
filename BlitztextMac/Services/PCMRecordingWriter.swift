@@ -62,8 +62,8 @@ final class PCMRecordingWriter {
 
         var errorDescription: String? {
             switch self {
-            case .unsupportedFormat(let format): "Mikrofon-Format wird nicht unterst\u{00FC}tzt: \(format)"
-            case .conversion(let reason): "Aufnahme lie\u{00DF} sich nicht umwandeln: \(reason)"
+            case .unsupportedFormat(let format): String(localized: "Mikrofon-Format wird nicht unterst\u{00FC}tzt: \(format)")
+            case .conversion(let reason): String(localized: "Aufnahme lie\u{00DF} sich nicht umwandeln: \(reason)")
             }
         }
     }

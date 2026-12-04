@@ -28,8 +28,8 @@ enum UnfinishedRecordings {
     }
 
     static let keptFor: TimeInterval = 24 * 60 * 60
-    static let notice = "Die Aufnahme ist gesichert, im Men\u{00FC} l\u{00E4}sst sie sich neu transkribieren."
-    static let cannotOpenMessage = "Die gesicherte Aufnahme l\u{00E4}sst sich gerade nicht \u{00F6}ffnen, der Schl\u{00FC}sselbund gibt den Schl\u{00FC}ssel nicht frei. Sp\u{00E4}ter nochmal versuchen."
+    static let notice = String(localized: "Die Aufnahme ist gesichert, im Men\u{00FC} l\u{00E4}sst sie sich neu transkribieren.")
+    static let cannotOpenMessage = String(localized: "Die gesicherte Aufnahme l\u{00E4}sst sich gerade nicht \u{00F6}ffnen, der Schl\u{00FC}sselbund gibt den Schl\u{00FC}ssel nicht frei. Sp\u{00E4}ter nochmal versuchen.")
 
     static let sealedExtension = "sealed"
 
@@ -141,9 +141,9 @@ enum UnfinishedRecordings {
 
     /// "Diktat von 10:31 Uhr, 2 Min.", always ending with a period.
     static func label(for item: Item) -> String {
-        let time = item.recordedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "de_DE")))
-        let length = item.seconds < 60 ? "\(max(1, Int(item.seconds.rounded()))) Sek." : "\(Int((item.seconds / 60).rounded())) Min."
-        return "Diktat von \(time) Uhr, \(length)"
+        let time = item.recordedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "de")))
+        let length = item.seconds < 60 ? String(localized: "\(max(1, Int(item.seconds.rounded()))) Sek.") : String(localized: "\(Int((item.seconds / 60).rounded())) Min.")
+        return String(localized: "Diktat von \(time) Uhr, \(length)")
     }
 
     // MARK: Files
