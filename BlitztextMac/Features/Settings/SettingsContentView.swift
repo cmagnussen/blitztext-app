@@ -380,10 +380,10 @@ struct AppLanguageSection: View {
     }
 
     private func restart() {
-        if appState.activeWorkflow?.isRecording == true || appState.meeting.isRecording {
+        if appState.hasWorkInProgress {
             let alert = NSAlert()
-            alert.messageText = String(localized: "Aufnahme läuft")
-            alert.informativeText = String(localized: "Beim Neustart wird die laufende Aufnahme beendet.")
+            alert.messageText = String(localized: "Es läuft noch etwas")
+            alert.informativeText = String(localized: "Beim Neustart gehen laufende Aufnahmen und Verarbeitungen verloren.")
             alert.addButton(withTitle: String(localized: "Trotzdem neu starten"))
             alert.addButton(withTitle: String(localized: "Abbrechen"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }

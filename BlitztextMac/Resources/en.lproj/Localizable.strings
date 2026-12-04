@@ -4,7 +4,9 @@
 "System" = "System";
 "Neustart nötig" = "Restart required";
 "Jetzt neu starten" = "Restart now";
-"Aufnahme läuft" = "Recording in progress";
-"Beim Neustart wird die laufende Aufnahme beendet." = "Restarting will end the current recording.";
+"Es läuft noch etwas" = "Something is still running";
+"Beim Neustart gehen laufende Aufnahmen und Verarbeitungen verloren." = "Restarting will discard recordings and processing in progress.";
+"Neustart fehlgeschlagen" = "Restart failed";
+"Die App läuft weiter. Bitte Blitztext selbst neu öffnen." = "The app keeps running. Please reopen Blitztext yourself.";
 "Trotzdem neu starten" = "Restart anyway";
 "Abbrechen" = "Cancel";

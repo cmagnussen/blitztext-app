@@ -683,6 +683,11 @@ final class AppState {
         microphoneIssue = MicrophoneCheck.issue
     }
 
+    /// A dictation, file transcription or meeting that a restart would lose.
+    var hasWorkInProgress: Bool {
+        audioFile.isWorking || meeting.isRecording || meeting.isProcessing || activeWorkflow?.phase.isActive == true
+    }
+
     func prepareForPopoverPresentation() {
         lastPopoverPasteTarget = captureCurrentFrontmostApp()
         microphoneDenied = MicrophonePermission.isDenied
@@ -690,7 +695,6 @@ final class AppState {
         noteSetupProgress()
         history.prune()
         // A running file transcription or meeting comes before the assistant.
-        let hasWorkInProgress = audioFile.isWorking || meeting.isRecording || meeting.isProcessing
         if let activeWorkflow, activeWorkflow.phase.isActive {
             page = .workflow
         } else if shouldShowOnboarding, !hasWorkInProgress {
