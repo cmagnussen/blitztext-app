@@ -346,6 +346,7 @@ struct AppLanguageSection: View {
     var appState: AppState
     @State private var chosenLanguage = AppLanguage.stored()
     @State private var needsRestart = false
+    private let launchLanguage = AppLanguage.stored()
 
     var body: some View {
         SettingsSection(title: "Sprache der App") {
@@ -363,7 +364,7 @@ struct AppLanguageSection: View {
                 .controlSize(.small)
                 .onChange(of: chosenLanguage) { _, language in
                     language.store()
-                    needsRestart = true
+                    needsRestart = language != launchLanguage
                 }
             }
 
