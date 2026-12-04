@@ -14,9 +14,9 @@ enum GermanVariant: String, Codable, CaseIterable, Identifiable {
     /// "Automatisch" names the one of the other two it stands for on this Mac.
     func label(systemIsSwiss: Bool = GermanVariant.systemIsSwiss) -> String {
         switch self {
-        case .automatic: return systemIsSwiss ? "Automatisch (Schweiz)" : "Automatisch (Deutsch)"
-        case .standard: return "Deutsch"
-        case .swiss: return "Deutsch (Schweiz)"
+        case .automatic: return systemIsSwiss ? String(localized: "Automatisch (Schweiz)") : String(localized: "Automatisch (Deutsch)")
+        case .standard: return String(localized: "Deutsch")
+        case .swiss: return String(localized: "Deutsch (Schweiz)")
         }
     }
 
@@ -53,7 +53,7 @@ enum GermanVariant: String, Codable, CaseIterable, Identifiable {
 
     /// The text under the setting "Schreibweise" in both apps; `system` is "macOS" or "iOS".
     static func explanation(system: String) -> String {
-        "Deutsch (Schweiz) schreibt ss statt \u{00DF}, gliedert grosse Zahlen mit Apostroph (12\u{2019}500), Betr\u{00E4}ge mit Punkt (CHF 23.50) und Anf\u{00FC}hrungszeichen als \u{00AB}\u{2026}\u{00BB}, auch in den KI-Modi und Meeting-Zusammenfassungen. Schweizer W\u{00F6}rter wie Velo bleiben stehen. Automatisch folgt Region und Sprache von \(system): In der Schweiz und in Liechtenstein gilt Deutsch (Schweiz), sonst Deutsch."
+        String(localized: "Deutsch (Schweiz) schreibt ss statt \u{00DF}, gliedert grosse Zahlen mit Apostroph (12\u{2019}500), Betr\u{00E4}ge mit Punkt (CHF 23.50) und Anf\u{00FC}hrungszeichen als \u{00AB}\u{2026}\u{00BB}, auch in den KI-Modi und Meeting-Zusammenfassungen. Schweizer W\u{00F6}rter wie Velo bleiben stehen. Automatisch folgt Region und Sprache von \(system): In der Schweiz und in Liechtenstein gilt Deutsch (Schweiz), sonst Deutsch.")
     }
 
     /// The setting, for the writing modes, which have no access to it.

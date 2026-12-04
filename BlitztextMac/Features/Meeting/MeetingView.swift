@@ -515,7 +515,7 @@ struct MeetingView: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Circle().fill(color(for: speaker)).frame(width: 7, height: 7)
-                                Text(record.name(for: speaker))
+                                Text(record.displayName(for: speaker))
                                 Image(systemName: "pencil")
                                     .font(.ui(9, .semibold))
                                     .foregroundStyle(.secondary)
@@ -541,7 +541,7 @@ struct MeetingView: View {
                             // go to another person without renaming the whole person.
                             Menu {
                                 ForEach(record.speakers.filter { $0 != turn.speaker }, id: \.self) { speaker in
-                                    Button(record.name(for: speaker)) {
+                                    Button(record.displayName(for: speaker)) {
                                         meeting.reassign(turn: turn.id, to: speaker, in: record.id)
                                     }
                                 }
@@ -550,7 +550,7 @@ struct MeetingView: View {
                                     meeting.reassign(turn: turn.id, to: record.turns.nextSpeaker, in: record.id)
                                 }
                             } label: {
-                                Text(record.name(for: turn.speaker))
+                                Text(record.displayName(for: turn.speaker))
                                     .font(.ui(11.5, .semibold))
                                     .foregroundStyle(color(for: turn.speaker))
                             }

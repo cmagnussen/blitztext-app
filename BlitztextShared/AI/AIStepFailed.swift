@@ -7,7 +7,7 @@ struct AIStepFailed: LocalizedError, Equatable {
     let transcript: String
     let reason: String
 
-    static let keptNotice = "Der wortgenaue Text liegt in der Zwischenablage."
+    static let keptNotice = String(localized: "Der wortgenaue Text liegt in der Zwischenablage.")
 
     var errorDescription: String? { reason }
 

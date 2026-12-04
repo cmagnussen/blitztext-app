@@ -68,7 +68,7 @@ enum HuggingFaceAccess {
         var errorDescription: String? {
             switch self {
             case .unavailable:
-                return "Der Tokenizer f\u{00FC}r Whisper fehlt und lie\u{00DF} sich nicht laden. Bitte mit Internetverbindung erneut versuchen."
+                return String(localized: "Der Tokenizer f\u{00FC}r Whisper fehlt und lie\u{00DF} sich nicht laden. Bitte mit Internetverbindung erneut versuchen.")
             }
         }
     }

@@ -17,7 +17,7 @@ struct CustomModesSection: View {
     /// Templates whose name is not taken yet, as on iOS.
     private var openTemplates: [CustomModeTemplate] {
         let names = Set(modes.map(\.name))
-        return CustomModeTemplate.all.filter { !names.contains($0.name) }
+        return CustomModeTemplate.all.filter { !names.contains($0.name) && !names.contains($0.displayName) }
     }
 
     var body: some View {
@@ -58,7 +58,7 @@ struct CustomModesSection: View {
                 if !openTemplates.isEmpty {
                     Menu {
                         ForEach(openTemplates) { template in
-                            Button(template.name) { add(template.makeMode()) }
+                            Button(template.displayName) { add(template.makeMode()) }
                         }
                     } label: {
                         Label("Aus Vorlage", systemImage: "square.on.square")
