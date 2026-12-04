@@ -341,6 +341,57 @@ struct LaunchAtLoginSection: View {
     }
 }
 
+/// Language of the app's own texts. Takes effect after a restart.
+struct AppLanguageSection: View {
+    var appState: AppState
+    @State private var chosenLanguage = AppLanguage.stored()
+    @State private var needsRestart = false
+
+    var body: some View {
+        SettingsSection(title: "Sprache der App") {
+            HStack(spacing: 8) {
+                Text("Sprache")
+                    .font(.ui(12))
+                    .foregroundStyle(.secondary)
+
+                Picker("", selection: $chosenLanguage) {
+                    Text("System").tag(AppLanguage.system)
+                    Text(verbatim: "Deutsch").tag(AppLanguage.german)
+                    Text(verbatim: "English").tag(AppLanguage.english)
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .onChange(of: chosenLanguage) { _, language in
+                    language.store()
+                    needsRestart = true
+                }
+            }
+
+            if needsRestart {
+                HStack(spacing: 8) {
+                    Text("Neustart nötig")
+                        .font(.ui(12))
+                        .foregroundStyle(.secondary)
+                    Button("Jetzt neu starten", action: restart)
+                        .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private func restart() {
+        if appState.activeWorkflow?.isRecording == true || appState.meeting.isRecording {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Aufnahme läuft")
+            alert.informativeText = String(localized: "Beim Neustart wird die laufende Aufnahme beendet.")
+            alert.addButton(withTitle: String(localized: "Trotzdem neu starten"))
+            alert.addButton(withTitle: String(localized: "Abbrechen"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        AppLanguage.relaunch()
+    }
+}
+
 /// Version, GitHub, release notes, licenses, updates and removal.
 struct AboutBlitztextSection: View {
     @Bindable var appState: AppState
@@ -635,6 +686,8 @@ struct CustomizeSettingsView: View {
             PipelineOverviewSection(appState: appState)
 
             LaunchAtLoginSection()
+
+            AppLanguageSection(appState: appState)
 
             AboutBlitztextSection(appState: appState)
             }
