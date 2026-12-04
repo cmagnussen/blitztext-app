@@ -56,11 +56,11 @@ final class AudioFileController {
 
         guard appState.selectedLocalModelIsInstalled else {
             if kept != nil { try? FileManager.default.removeItem(at: url) }
-            phase = .failed("Zuerst in den Einstellungen ein Modell f\u{00FC}r die Spracherkennung laden.")
+            phase = .failed(String(localized: "Zuerst in den Einstellungen ein Modell f\u{00FC}r die Spracherkennung laden."))
             return
         }
 
-        phase = .working("Wird umgewandelt ...")
+        phase = .working(String(localized: "Wird umgewandelt ..."))
         let language = appState.transcriptionSettings.language
         let modelName = appState.selectedLocalModelName
         let postProcessor = appState.postProcessor
@@ -76,7 +76,7 @@ final class AudioFileController {
                 duration = wav.duration
                 if Task.isCancelled { return }
 
-                phase = .working("Wird transkribiert ...")
+                phase = .working(String(localized: "Wird transkribiert ..."))
                 let raw = try await LocalTranscriptionService.transcribe(
                     audioURL: wav.url,
                     language: language,
@@ -92,7 +92,7 @@ final class AudioFileController {
                     processed = TranscriptParagraphService.format(processed, language: language)
                 }
                 guard !processed.isEmpty else {
-                    phase = .failed("In der Datei wurde keine Sprache erkannt.")
+                    phase = .failed(String(localized: "In der Datei wurde keine Sprache erkannt."))
                     return
                 }
                 if Task.isCancelled { return }
@@ -113,7 +113,7 @@ final class AudioFileController {
         guard !transcript.isEmpty, let instruction = Self.instruction(for: newMode, appState: appState, language: PromptLanguage.of(transcript)) else { return }
         task?.cancel()
         copied = false
-        phase = .working("\(appState.displayName(for: newMode)) wird formuliert ...")
+        phase = .working(String(localized: "\(appState.displayName(for: newMode)) wird formuliert ..."))
         let engine = appState.appSettings.rewriteEngine
         let source = transcript
         // Own modes write new text; the built-in ones only edit what was said.

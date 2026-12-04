@@ -8,7 +8,7 @@ struct AudioFileView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Audiodatei", onBack: {
+            PageHeader(title: String(localized: "Audiodatei"), onBack: {
                 controller.close()
                 appState.page = .main
             })

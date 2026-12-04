@@ -63,15 +63,15 @@ struct SetupAssistantView: View {
             Divider().opacity(0.16)
 
             VStack(alignment: .leading, spacing: 12) {
-                Text(openSteps == 0 ? "Alles bereit." : "In drei Schritten startklar. Alles l\u{00E4}uft auf diesem Mac.")
+                Text(openSteps == 0 ? String(localized: "Alles bereit.") : String(localized: "In drei Schritten startklar. Alles l\u{00E4}uft auf diesem Mac."))
                     .font(BlackboatType.publicSans(17, .semibold, relativeTo: .headline))
                     .fixedSize(horizontal: false, vertical: true)
 
                 if BlitztextInstallLocationService.shouldOfferMoveToApplications {
                     NoticeRow(
                         icon: "arrow.down.app",
-                        title: "Lege Blitztext zuerst in den Ordner Programme",
-                        detail: "So startet Blitztext zuverl\u{00E4}ssig mit dem Mac, und die Freigaben bleiben erhalten."
+                        title: String(localized: "Lege Blitztext zuerst in den Ordner Programme"),
+                        detail: String(localized: "So startet Blitztext zuverl\u{00E4}ssig mit dem Mac, und die Freigaben bleiben erhalten.")
                     )
                 }
 
@@ -104,7 +104,7 @@ struct SetupAssistantView: View {
 
     private func step<Action: View>(
         _ number: Int,
-        title: String,
+        title: LocalizedStringKey,
         done: Bool,
         detail: String,
         @ViewBuilder action: () -> Action
@@ -154,18 +154,18 @@ struct SetupAssistantView: View {
         if microphoneReady {
             switch microphoneIssue {
             case .noInput:
-                return "Erlaubt. Gerade ist aber kein Mikrofon da, bei zugeklapptem MacBook ein Headset anschlie\u{00DF}en."
+                return String(localized: "Erlaubt. Gerade ist aber kein Mikrofon da, bei zugeklapptem MacBook ein Headset anschlie\u{00DF}en.")
             case .quiet(let percent):
-                return "Erlaubt. Das Mikrofon ist aber sehr leise eingestellt (\(percent) %), in den Systemeinstellungen unter Ton, Eingang lauter stellen."
+                return String(localized: "Erlaubt. Das Mikrofon ist aber sehr leise eingestellt (\(percent) %), in den Systemeinstellungen unter Ton, Eingang lauter stellen.")
             case nil:
-                return "Blitztext darf das Mikrofon nutzen."
+                return String(localized: "Blitztext darf das Mikrofon nutzen.")
             }
         }
         switch microphone {
         case .denied, .restricted:
-            return "In den Systemeinstellungen ist das Mikrofon f\u{00FC}r Blitztext aus. Dort unter Datenschutz & Sicherheit > Mikrofon einschalten."
+            return String(localized: "In den Systemeinstellungen ist das Mikrofon f\u{00FC}r Blitztext aus. Dort unter Datenschutz & Sicherheit > Mikrofon einschalten.")
         default:
-            return "Damit Blitztext h\u{00F6}rt, was du sagst. Die Aufnahme bleibt auf diesem Mac."
+            return String(localized: "Damit Blitztext h\u{00F6}rt, was du sagst. Die Aufnahme bleibt auf diesem Mac.")
         }
     }
 
@@ -186,10 +186,10 @@ struct SetupAssistantView: View {
     }
 
     private var accessibilityDetail: String {
-        if accessibilityReady { return "Blitztext darf den Text dort einf\u{00FC}gen, wo dein Cursor steht." }
+        if accessibilityReady { return String(localized: "Blitztext darf den Text dort einf\u{00FC}gen, wo dein Cursor steht.") }
         return appState.hasRequestedAccessibility
-            ? "In den Systemeinstellungen bei Bedienungshilfen Blitztext einschalten. Danach geht es hier von selbst weiter."
-            : "Damit der Text dort landet, wo dein Cursor steht. macOS fragt dazu nach den Bedienungshilfen."
+            ? String(localized: "In den Systemeinstellungen bei Bedienungshilfen Blitztext einschalten. Danach geht es hier von selbst weiter.")
+            : String(localized: "Damit der Text dort landet, wo dein Cursor steht. macOS fragt dazu nach den Bedienungshilfen.")
     }
 
     private var accessibilityAction: some View {
@@ -227,10 +227,10 @@ struct SetupAssistantView: View {
     private var modelName: String { LocalTranscriptionModel.displayName(for: appState.selectedLocalModelName) }
 
     private var modelDetail: String {
-        if modelReady { return "\(modelName) ist installiert." }
+        if modelReady { return String(localized: "\(modelName) ist installiert.") }
         let size = LocalModelRating.rating(for: appState.selectedLocalModelName)?.sizeLabel
         let sizeText = size.map { ", \($0)" } ?? ""
-        return "\(modelName)\(sizeText), einmalig. Danach erkennt Blitztext Sprache ohne Internet."
+        return String(localized: "\(modelName)\(sizeText), einmalig. Danach erkennt Blitztext Sprache ohne Internet.")
     }
 
     @ViewBuilder
@@ -239,7 +239,7 @@ struct SetupAssistantView: View {
             VStack(alignment: .leading, spacing: 4) {
                 ProgressView(value: progress)
                     .frame(maxWidth: 220)
-                Text(appState.localModelDownloadStatusText ?? "L\u{00E4}dt ...")
+                Text(appState.localModelDownloadStatusText ?? String(localized: "L\u{00E4}dt ..."))
                     .font(.ui(11))
                     .foregroundStyle(.secondary)
             }
@@ -270,7 +270,7 @@ struct SetupAssistantView: View {
             Button {
                 appState.finishSetupAssistant()
             } label: {
-                Text(openSteps == 0 ? "Los geht's" : (openSteps == 1 ? "Noch 1 Schritt" : "Noch \(openSteps) Schritte"))
+                Text(openSteps == 0 ? String(localized: "Los geht's") : (openSteps == 1 ? String(localized: "Noch 1 Schritt") : String(localized: "Noch \(openSteps) Schritte")))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.filledAction)
@@ -282,8 +282,8 @@ struct SetupAssistantView: View {
     private var shortcutHint: String {
         let hotkey = appState.hotkeyLabel(for: .tapTalk)
         return appState.appSettings.hotkeyMode == .hold
-            ? "\(hotkey) halten und sprechen"
-            : "\(hotkey) dr\u{00FC}cken, sprechen, nochmal dr\u{00FC}cken"
+            ? String(localized: "\(hotkey) halten und sprechen")
+            : String(localized: "\(hotkey) dr\u{00FC}cken, sprechen, nochmal dr\u{00FC}cken")
     }
 
     /// The current step's button is the filled one.

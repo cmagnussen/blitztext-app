@@ -294,7 +294,7 @@ final class RecordingIndicatorController {
         hosting.onDragEnd = { [weak self] in self?.rememberPosition() }
         hosting.onHide = { [weak self] in self?.hideSession($0) }
         hosting.onResetPosition = { [weak self] in self?.resetPosition() }
-        hosting.toolTip = "Ziehen verschiebt die Anzeige. Rechtsklick bietet Ausblenden und Position zurücksetzen."
+        hosting.toolTip = String(localized: "Ziehen verschiebt die Anzeige. Rechtsklick bietet Ausblenden und Position zurücksetzen.")
         // The pill has a fixed size; the panel never resizes with its content.
         hosting.sizingOptions = []
         hosting.frame = NSRect(origin: .zero, size: RecordingPill.panelSize)
@@ -439,11 +439,11 @@ struct RecordingPill: View {
 
     private var accessibilityText: String {
         switch model.status {
-        case .recording: return "Aufnahme l\u{00E4}uft. Klicken stoppt sie."
-        case .processing: return "Blitztext schreibt"
-        case .success: return "Fertig"
-        case .copied: return "Nicht eingef\u{00FC}gt, der Text liegt in der Zwischenablage"
-        case .meeting: return "Meeting wird aufgenommen. Klicken \u{00F6}ffnet die Meeting-Seite."
+        case .recording: return String(localized: "Aufnahme l\u{00E4}uft. Klicken stoppt sie.")
+        case .processing: return String(localized: "Blitztext schreibt")
+        case .success: return String(localized: "Fertig")
+        case .copied: return String(localized: "Nicht eingef\u{00FC}gt, der Text liegt in der Zwischenablage")
+        case .meeting: return String(localized: "Meeting wird aufgenommen. Klicken \u{00F6}ffnet die Meeting-Seite.")
         case .error(_, let message): return message
         case .idle: return ""
         }
