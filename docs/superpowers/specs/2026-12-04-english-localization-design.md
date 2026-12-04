@@ -5,7 +5,7 @@ Blitztext should be fully usable in English: every user-facing text, including s
 
 ## Goals
 - All UI text exists in German and English.
-- Setting "Sprache der App": System, Deutsch, English. A change needs an app restart; the settings offer a relaunch button.
+- Setting "Sprache der App": System, Deutsch, English. A change needs an app restart; the settings offer a relaunch button. With "System", the app picks the first language in the system list that it offers (German or English); when none is in the list it shows German.
 - New installations dictate in the app language by default; saved choices stay unchanged.
 
 ## Non-goals

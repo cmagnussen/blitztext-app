@@ -24,7 +24,7 @@
 - An interpolated key (`"\(count) Modelle …"`) becomes `%lld` and the entry is written with `%d`, so the number is garbled. Test: placeholder parity in Task 1.
 - Restart while a dictation or meeting is running loses the recording. The relaunch button must ask first when `appState` is recording (Task 3).
 - `build.sh` copies resources by hand; `en.lproj` may not reach `Blitztext.app`. Check in Task 1.
-- System language neither German nor English (for example French): stays German, as today. Called out in the PR text.
+- System language list: the app picks the first language in the system list that it offers (German or English); when none is in the list it shows German. Called out in the PR text.
 
 ---
 
@@ -124,4 +124,4 @@
 ### Task 9: Pull request
 
 - [ ] **Step 1:** Show the user the diff summary and wait for a go to push.
-- [ ] **Step 2:** `git push -u origin feat/english-localization`, open the PR with `gh pr create`. Description: what changed, how it was tested, screenshots of the English settings, note that a system language other than German or English still shows German, and that the code is generated, not yet reviewed by a human.
+- [ ] **Step 2:** `git push -u origin feat/english-localization`, open the PR with `gh pr create`. Description: what changed, how it was tested, screenshots of the English settings, note that the app picks the first language in the system list that it offers (German or English) and shows German when none is in the list, and that the code is generated, not yet reviewed by a human.
