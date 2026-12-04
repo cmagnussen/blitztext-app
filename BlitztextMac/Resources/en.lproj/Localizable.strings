@@ -200,7 +200,7 @@
 "Anweisung (angepasst)" = "Instruction (customized)";
 "Anweisung (Standard)" = "Instruction (default)";
 "Emoji-Dichte" = "Emoji density";
-"Eigennamen" = "Names";
+"Eigennamen" = "Custom names";
 "Namen und Fachbegriffe, die Blitztext genau so schreiben soll. KI-Modi übernehmen sie unverändert." = "Names and technical terms that Blitztext should write exactly like this. AI modes keep them unchanged.";
 "Neuer Begriff" = "New term";
 "Eigennamen automatisch korrigieren" = "Correct names automatically";
@@ -387,7 +387,7 @@
 "%@: Verarbeitung läuft" = "%@: Processing";
 "%@: Fertig" = "%@: Done";
 "Blitztext: Fertig" = "Blitztext: Done";
-"Blitztext: Text liegt in der Zwischenablage" = "Blitztext: Text is on the clipboard";
+"Blitztext: Text liegt in der Zwischenablage" = "Blitztext: text is on the clipboard";
 "Meeting: Aufnahme läuft" = "Meeting: Recording";
 "Beta" = "Beta";
 "Neu und noch in Erprobung. Rückmeldungen gern über „Feedback senden“." = "New and still being tested. Feedback is welcome via “Send feedback”.";
@@ -510,7 +510,7 @@
 "Blitztext hält sich über Sparkle aktuell." = "Blitztext keeps itself up to date through Sparkle.";
 "Suche nach Updates …" = "Checking for updates …";
 "Updates werden über den hinterlegten Sparkle-Feed verteilt." = "Updates are delivered through the configured Sparkle feed.";
-"Für Auto-Updates fehlen noch Feed-URL oder öffentlicher Sparkle-Key im Build." = "Automatic updates need a feed URL and a public Sparkle key in the build, and one is missing.";
+"Für Auto-Updates fehlen noch Feed-URL oder öffentlicher Sparkle-Key im Build." = "Automatic updates need a feed URL and a public Sparkle key in the build; one of them is missing.";
 "Aufnahme konnte nicht gestartet werden: %@" = "The recording could not be started: %@";
 "Aufnahme fehlgeschlagen" = "Recording failed";
 "Daten liegen über einen Verweis in %@. Damit sie lesbar bleiben, behält die Bereinigung den Ordner %@ mit dem Verweis und den Schlüssel im Schlüsselbund. Erst den Ordner %@ löschen, dann erneut bereinigen." = "Data is stored through a link in %@. So that it stays readable, the cleanup keeps the folder %@ with the link and the key in the keychain. Delete the folder %@ first, then clean up again.";
@@ -589,9 +589,9 @@
 "Formell" = "Formal";
 "Neutral" = "Neutral";
 "Locker" = "Casual";
-"Wenig" = "Few";
+"Wenig" = "Low";
 "Mittel" = "Medium";
-"Viel" = "Many";
+"Viel" = "High";
 "Gerät zuerst" = "Device first";
 "Immer Modell-Anbieter" = "Always model provider";
 "Für diesen Modus braucht Blitztext Apple Intelligence oder einen API-Key in den Einstellungen." = "For this mode, Blitztext needs Apple Intelligence or an API key in Settings.";
@@ -621,7 +621,7 @@
 "Auf Englisch" = "In English";
 "Kurzfassung" = "Short summary";
 "Das sieht nach normalem Text aus, nicht nach einem Wörterbuch. Es wurde nichts hinzugefügt." = "This looks like normal text, not a dictionary. Nothing was added.";
-"Im Text steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile, Ersetzungen als „gesprochen -> geschrieben“." = "There is no dictionary in the text. Expected is one term per line, replacements as “spoken -> written”.";
+"Im Text steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile, Ersetzungen als „gesprochen -> geschrieben“." = "There is no dictionary in the text. Use one term per line and write replacements as “spoken -> written”.";
 "Alles davon steht schon im Wörterbuch." = "All of it is already in the dictionary.";
 "1 Begriff" = "1 term";
 "%lld Begriffe" = "%lld terms";
