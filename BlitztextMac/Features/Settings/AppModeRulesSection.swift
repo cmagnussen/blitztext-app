@@ -11,7 +11,7 @@ struct AppModeRulesSection: View {
 
     private static let websitePresets: [(name: String, host: String)] = [
         ("Gmail", "mail.google.com"),
-        ("Outlook im Web", "outlook.office.com"),
+        (String(localized: "Outlook im Web"), "outlook.office.com"),
         ("Google Docs", "docs.google.com"),
         ("Notion", "notion.so"),
         ("Slack", "app.slack.com"),
