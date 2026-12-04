@@ -5,9 +5,11 @@ options:
     macOS: "14.0"
   xcodeVersion: "15.0"
   generateEmptyDirectories: true
+  developmentLanguage: de
 
 settings:
   base:
+    DEVELOPMENT_LANGUAGE: de
     SWIFT_VERSION: "5.10"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ONLY_ACTIVE_ARCH: NO
