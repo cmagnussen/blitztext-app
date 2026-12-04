@@ -5,7 +5,7 @@
 "Neustart nötig" = "Restart required";
 "Jetzt neu starten" = "Restart now";
 "Es läuft noch etwas" = "Something is still running";
-"Beim Neustart gehen laufende Aufnahmen und Verarbeitungen verloren." = "Restarting will discard recordings and processing in progress.";
+"Beim Neustart werden laufende Diktate, Verarbeitungen und Downloads abgebrochen. Eine laufende Meeting-Aufnahme wird vorher gesichert." = "Restarting cancels dictations, processing and downloads in progress. A meeting being recorded is saved first.";
 "Neustart fehlgeschlagen" = "Restart failed";
 "Die App läuft weiter. Bitte Blitztext selbst neu öffnen." = "The app keeps running. Please reopen Blitztext yourself.";
 "Trotzdem neu starten" = "Restart anyway";

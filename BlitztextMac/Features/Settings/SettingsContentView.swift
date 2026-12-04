@@ -380,10 +380,10 @@ struct AppLanguageSection: View {
     }
 
     private func restart() {
-        if appState.hasWorkInProgress {
+        if appState.hasWorkOrDownloadInProgress {
             let alert = NSAlert()
             alert.messageText = String(localized: "Es läuft noch etwas")
-            alert.informativeText = String(localized: "Beim Neustart gehen laufende Aufnahmen und Verarbeitungen verloren.")
+            alert.informativeText = String(localized: "Beim Neustart werden laufende Diktate, Verarbeitungen und Downloads abgebrochen. Eine laufende Meeting-Aufnahme wird vorher gesichert.")
             alert.addButton(withTitle: String(localized: "Trotzdem neu starten"))
             alert.addButton(withTitle: String(localized: "Abbrechen"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }

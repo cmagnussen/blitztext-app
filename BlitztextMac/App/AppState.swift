@@ -688,6 +688,12 @@ final class AppState {
         audioFile.isWorking || meeting.isRecording || meeting.isProcessing || activeWorkflow?.phase.isActive == true
     }
 
+    /// What a relaunch would cut off: work in progress or a model download (speech or language model).
+    var hasWorkOrDownloadInProgress: Bool {
+        hasWorkInProgress || isDownloadingLocalModel
+            || LocalModelVariant.all.contains { if case .downloading = LocalModelStore.shared.state(of: $0) { true } else { false } }
+    }
+
     func prepareForPopoverPresentation() {
         lastPopoverPasteTarget = captureCurrentFrontmostApp()
         microphoneDenied = MicrophonePermission.isDenied
