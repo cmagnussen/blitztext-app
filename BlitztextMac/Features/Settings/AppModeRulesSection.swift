@@ -177,13 +177,13 @@ struct AppModeRulesSection: View {
 
     private func enterWebsite() {
         let alert = NSAlert()
-        alert.messageText = "Website hinzuf\u{00FC}gen"
-        alert.informativeText = "Adresse der Website, zum Beispiel mail.google.com. Die Regel gilt auch f\u{00FC}r Unteradressen."
+        alert.messageText = String(localized: "Website hinzuf\u{00FC}gen")
+        alert.informativeText = String(localized: "Adresse der Website, zum Beispiel mail.google.com. Die Regel gilt auch f\u{00FC}r Unteradressen.")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.placeholderString = "mail.google.com"
         alert.accessoryView = field
-        alert.addButton(withTitle: "Hinzuf\u{00FC}gen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.addButton(withTitle: String(localized: "Hinzuf\u{00FC}gen"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn,
               let host = WebsiteHost.normalized(field.stringValue) else { return }
@@ -211,8 +211,8 @@ struct AppModeRulesSection: View {
 
     private func chooseApp() {
         let panel = NSOpenPanel()
-        panel.title = "App w\u{00E4}hlen"
-        panel.prompt = "Hinzuf\u{00FC}gen"
+        panel.title = String(localized: "App w\u{00E4}hlen")
+        panel.prompt = String(localized: "Hinzuf\u{00FC}gen")
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false

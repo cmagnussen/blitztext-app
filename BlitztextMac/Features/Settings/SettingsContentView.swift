@@ -71,7 +71,7 @@ enum SettingsPane: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
         case .general: return "Allgemein"
         case .dictation: return "Diktat"
@@ -190,7 +190,7 @@ struct PermissionWarningSection: View {
             resetErrorText = nil
             Task {
                 if !(await appState.resetAccessibilityPermission()) {
-                    resetErrorText = "Zur\u{00FC}cksetzen hat nicht geklappt. In Bedienungshilfen Blitztext mit \u{201E}\u{2212}\u{201C} entfernen und neu hinzuf\u{00FC}gen."
+                    resetErrorText = String(localized: "Zur\u{00FC}cksetzen hat nicht geklappt. In Bedienungshilfen Blitztext mit \u{201E}\u{2212}\u{201C} entfernen und neu hinzuf\u{00FC}gen.")
                 }
                 isResetting = false
             }
@@ -269,13 +269,13 @@ struct InstallationWarningSection: View {
     private var installationHeadline: String {
         switch currentInstallLocation {
         case .applications:
-            return "Blitztext liegt am richtigen Ort."
+            return String(localized: "Blitztext liegt am richtigen Ort.")
         case .userApplications:
-            return "Blitztext liegt noch in ~/Applications."
+            return String(localized: "Blitztext liegt noch in ~/Applications.")
         case .outsideApplications:
-            return "Blitztext liegt noch nicht in /Applications."
+            return String(localized: "Blitztext liegt noch nicht in /Applications.")
         case .unknown:
-            return "Der Installationsort konnte nicht sicher erkannt werden."
+            return String(localized: "Der Installationsort konnte nicht sicher erkannt werden.")
         }
     }
 
@@ -283,15 +283,15 @@ struct InstallationWarningSection: View {
         switch currentInstallLocation {
         case .applications:
             if BlitztextInstallLocationService.otherInstalledBundleURLs.isEmpty {
-                return "Für stabile Login-Items und Updates nur diese Kopie weiterverwenden."
+                return String(localized: "Für stabile Login-Items und Updates nur diese Kopie weiterverwenden.")
             }
-            return "Diese Kopie ist korrekt. Zusätzliche Kopien solltest du später entfernen."
+            return String(localized: "Diese Kopie ist korrekt. Zusätzliche Kopien solltest du später entfernen.")
         case .userApplications:
-            return "Für Team-Rollouts und saubere Updates sollte Blitztext nur aus /Applications laufen."
+            return String(localized: "Für Team-Rollouts und saubere Updates sollte Blitztext nur aus /Applications laufen.")
         case .outsideApplications:
-            return "Verschiebe Blitztext einmal nach /Applications, damit Anmeldestart und spätere Updates sauber bleiben."
+            return String(localized: "Verschiebe Blitztext einmal nach /Applications, damit Anmeldestart und spätere Updates sauber bleiben.")
         case .unknown:
-            return "Öffne Blitztext möglichst direkt aus /Applications."
+            return String(localized: "Öffne Blitztext möglichst direkt aus /Applications.")
         }
     }
 
@@ -496,8 +496,8 @@ struct AboutBlitztextSection: View {
                     .toggleStyle(.trailingSwitch)
 
                 Text(deleteLocalDataOnCleanup
-                    ? "Entfernt auch den Anmeldestart. Blitztext beendet sich danach, dann die App aus /Applications l\u{00F6}schen."
-                    : "Entfernt auch den Anmeldestart. Danach Blitztext beenden und die App aus /Applications l\u{00F6}schen.")
+                    ? String(localized: "Entfernt auch den Anmeldestart. Blitztext beendet sich danach, dann die App aus /Applications l\u{00F6}schen.")
+                    : String(localized: "Entfernt auch den Anmeldestart. Danach Blitztext beenden und die App aus /Applications l\u{00F6}schen."))
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -590,8 +590,8 @@ struct AboutBlitztextSection: View {
             // which says first what is left.
             if !report.failedItems.isEmpty {
                 let alert = NSAlert()
-                alert.messageText = "Nicht alles konnte bereinigt werden"
-                alert.informativeText = failureSummary + "\n\nBlitztext wird jetzt beendet."
+                alert.messageText = String(localized: "Nicht alles konnte bereinigt werden")
+                alert.informativeText = failureSummary + String(localized: "\n\nBlitztext wird jetzt beendet.")
                 alert.alertStyle = .warning
                 alert.runModal()
             }
@@ -601,13 +601,13 @@ struct AboutBlitztextSection: View {
         }
 
         if report.failedItems.isEmpty {
-            cleanupStatusText = "Anmeldestart wurde deaktiviert. Jetzt Blitztext beenden und aus /Applications löschen."
+            cleanupStatusText = String(localized: "Anmeldestart wurde deaktiviert. Jetzt Blitztext beenden und aus /Applications löschen.")
             showCleanupOptions = false
             revealInFinder(urls: urlsToReveal)
             return
         }
 
-        cleanupErrorText = "Nicht alles konnte bereinigt werden:\n\(failureSummary)"
+        cleanupErrorText = String(localized: "Nicht alles konnte bereinigt werden:\n\(failureSummary)")
     }
 
     private func revealInFinder(urls: [URL]) {
@@ -656,19 +656,19 @@ struct CustomizeSettingsView: View {
 
     private var installedModelsText: String {
         let count = installedLocalModels.count
-        return count == 1 ? "1 Modell f\u{00FC}r die Spracherkennung installiert." : "\(count) Modelle f\u{00FC}r die Spracherkennung installiert."
+        return count == 1 ? String(localized: "1 Modell f\u{00FC}r die Spracherkennung installiert.") : String(localized: "\(count) Modelle f\u{00FC}r die Spracherkennung installiert.")
     }
 
     private var aiEngineStatusText: String {
         switch TextRewriter.localAvailability {
         case .available:
             return appState.appSettings.rewriteEngine == .automatic
-                ? "Apple Intelligence ist bereit. Umformulieren läuft auf diesem Mac."
-                : "Umformulieren läuft über den Modell-Anbieter unten."
+                ? String(localized: "Apple Intelligence ist bereit. Umformulieren läuft auf diesem Mac.")
+                : String(localized: "Umformulieren läuft über den Modell-Anbieter unten.")
         case .unavailable(let reason):
             return appState.isAIProviderReady
-                ? "\(reason) Bis dahin übernimmt der Modell-Anbieter unten."
-                : "\(reason) Für die KI-Modi unten einen Modell-Anbieter mit API-Key hinterlegen."
+                ? String(localized: "\(reason) Bis dahin übernimmt der Modell-Anbieter unten.")
+                : String(localized: "\(reason) Für die KI-Modi unten einen Modell-Anbieter mit API-Key hinterlegen.")
         }
     }
 
@@ -707,7 +707,7 @@ struct CustomizeSettingsView: View {
                                     .strikethrough(replaced)
                                     .foregroundStyle(replaced ? .tertiary : .secondary)
                                     .frame(width: 92, alignment: .leading)
-                                    .help(replaced ? "Ersetzt durch dein eigenes K\u{00FC}rzel" : "Standard-K\u{00FC}rzel, nur auf Apple-Tastaturen")
+                                    .help(replaced ? String(localized: "Ersetzt durch dein eigenes K\u{00FC}rzel") : String(localized: "Standard-K\u{00FC}rzel, nur auf Apple-Tastaturen"))
                             } else {
                                 Text("kein fn")
                                     .font(.system(size: 10.5, design: .monospaced))
@@ -827,7 +827,7 @@ struct CustomizeSettingsView: View {
                     Image(systemName: appState.selectedLocalModelIsInstalled ? "checkmark.circle.fill" : "arrow.down.circle.fill")
                         .font(.ui(11, .semibold))
                         .foregroundStyle(appState.selectedLocalModelIsInstalled ? BlitztextTheme.accent : .secondary)
-                    Text(appState.selectedLocalModelIsInstalled ? installedModelsText : "Das ausgewählte Modell wird beim Installieren lokal gespeichert.")
+                    Text(appState.selectedLocalModelIsInstalled ? installedModelsText : String(localized: "Das ausgewählte Modell wird beim Installieren lokal gespeichert."))
                         .font(.ui(12))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -843,7 +843,7 @@ struct CustomizeSettingsView: View {
                         set: { appState.transcriptionSettings.language = $0 }
                     )) {
                         ForEach(TranscriptionSettings.languageOptions, id: \.code) { option in
-                            Text(option.label).tag(option.code)
+                            Text(LocalizedStringKey(option.label)).tag(option.code)
                         }
                     }
                     .labelsHidden()
@@ -851,8 +851,8 @@ struct CustomizeSettingsView: View {
                 }
 
                 Text(appState.transcriptionSettings.usesAutomaticLanguage
-                     ? "Das Modell erkennt die Sprache jedes Diktats selbst. Gut, wenn du in mehreren Sprachen diktierst; bei sehr kurzen Diktaten kann es daneben liegen."
-                     : "Die gewählte Sprache hilft dem Modell bei kurzen oder leisen Diktaten. Zum Diktieren in mehreren Sprachen „Automatisch erkennen“ wählen.")
+                     ? String(localized: "Das Modell erkennt die Sprache jedes Diktats selbst. Gut, wenn du in mehreren Sprachen diktierst; bei sehr kurzen Diktaten kann es daneben liegen.")
+                     : String(localized: "Die gewählte Sprache hilft dem Modell bei kurzen oder leisen Diktaten. Zum Diktieren in mehreren Sprachen „Automatisch erkennen“ wählen."))
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -882,7 +882,7 @@ struct CustomizeSettingsView: View {
                 if let progress = appState.localModelDownloadProgress {
                     VStack(alignment: .leading, spacing: 4) {
                         ProgressView(value: progress)
-                        Text(appState.localModelDownloadStatusText ?? "Modell wird geladen...")
+                        Text(appState.localModelDownloadStatusText ?? String(localized: "Modell wird geladen..."))
                             .font(.ui(12))
                             .foregroundStyle(.secondary)
                     }
@@ -986,7 +986,7 @@ struct CustomizeSettingsView: View {
                     )
                     .padding(.top, 6)
                 } label: {
-                    Text(appState.textImprovementSettings.systemPrompt.isEmpty ? "Eigene Anweisung" : "Eigene Anweisung (aktiv)")
+                    Text(appState.textImprovementSettings.systemPrompt.isEmpty ? String(localized: "Eigene Anweisung") : String(localized: "Eigene Anweisung (aktiv)"))
                         .font(.ui(12))
                         .foregroundStyle(.secondary)
                 }
@@ -1012,7 +1012,7 @@ struct CustomizeSettingsView: View {
                     }
                     .padding(.top, 6)
                 } label: {
-                    Text(dampfPromptIsCustom ? "Anweisung (angepasst)" : "Anweisung (Standard)")
+                    Text(dampfPromptIsCustom ? String(localized: "Anweisung (angepasst)") : String(localized: "Anweisung (Standard)"))
                         .font(.ui(12))
                         .foregroundStyle(.secondary)
                 }
@@ -1271,7 +1271,7 @@ private struct ModeSummary: View {
 /// Multi-line instruction field with a placeholder.
 struct PromptEditor: View {
     @Binding var text: String
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     let height: CGFloat
 
     var body: some View {
@@ -1356,22 +1356,22 @@ struct HotkeyRecorderButton: View {
 
     private var buttonTitle: String {
         if isRecording {
-            if fnHint { return "fn geht nicht" }
-            return needsModifierHint ? "+ \u{2303}\u{2325}\u{2318}" : "Dr\u{00FC}cken ..."
+            if fnHint { return String(localized: "fn geht nicht") }
+            return needsModifierHint ? "+ \u{2303}\u{2325}\u{2318}" : String(localized: "Dr\u{00FC}cken ...")
         }
         if let combo {
             return combo.displayLabel.replacingOccurrences(of: " + ", with: "")
         }
-        return "Eigenes"
+        return String(localized: "Eigenes")
     }
 
     private var helpText: String {
         if registrationFailed {
-            return "Dieses K\u{00FC}rzel ist bereits von macOS oder einer anderen App belegt."
+            return String(localized: "Dieses K\u{00FC}rzel ist bereits von macOS oder einer anderen App belegt.")
         }
         return isRecording
-            ? "Tastenkombination mit \u{2303}, \u{2325} oder \u{2318} dr\u{00FC}cken (fn geht nicht), Escape bricht ab."
-            : "Eigenes Tastenk\u{00FC}rzel festlegen"
+            ? String(localized: "Tastenkombination mit \u{2303}, \u{2325} oder \u{2318} dr\u{00FC}cken (fn geht nicht), Escape bricht ab.")
+            : String(localized: "Eigenes Tastenk\u{00FC}rzel festlegen")
     }
 
     private func startRecording() {

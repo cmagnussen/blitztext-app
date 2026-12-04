@@ -128,7 +128,7 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.ui(12, .semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
