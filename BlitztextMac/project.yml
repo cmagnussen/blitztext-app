@@ -109,6 +109,7 @@ targets:
       - path: Tests
       # Pure logic is compiled directly into the test bundle, so tests need no host app.
       - path: Services/TranscriptPostProcessor.swift
+      - path: Services/AppLanguage.swift
       - path: ../BlitztextShared/Support/SwissSpelling.swift
       - path: ../BlitztextShared/Support/DictionaryTransfer.swift
       - path: Services/InsertionFitter.swift
