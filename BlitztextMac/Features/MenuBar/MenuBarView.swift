@@ -187,7 +187,7 @@ struct MenuBarView: View {
     private static let visibleModeRows = 8
     private static let modeRowHeight: CGFloat = 37
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: title)
             content()

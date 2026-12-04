@@ -953,7 +953,8 @@ struct CustomizeSettingsView: View {
 
             if pane == .workflows {
             // MARK: Blitztext+
-            SettingsSection(title: appState.displayName(for: .textImprover)) {
+            // Interpolated, so a renamed mode is shown as typed and never looked up as a key.
+            SettingsSection(title: "\(appState.displayName(for: .textImprover))") {
                 ModeSummary(appState: appState, type: .textImprover)
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -993,7 +994,7 @@ struct CustomizeSettingsView: View {
             }
 
             // MARK: Blitztext $%&!
-            SettingsSection(title: appState.displayName(for: .dampfAblassen)) {
+            SettingsSection(title: "\(appState.displayName(for: .dampfAblassen))") {
                 ModeSummary(appState: appState, type: .dampfAblassen)
 
                 DisclosureGroup(isExpanded: $showsDampfPrompt) {
@@ -1019,7 +1020,7 @@ struct CustomizeSettingsView: View {
             }
 
             // MARK: Blitztext :)
-            SettingsSection(title: appState.displayName(for: .emojiText)) {
+            SettingsSection(title: "\(appState.displayName(for: .emojiText))") {
                 ModeSummary(appState: appState, type: .emojiText)
 
                 VStack(alignment: .leading, spacing: 8) {

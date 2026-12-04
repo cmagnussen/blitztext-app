@@ -123,12 +123,12 @@ extension View {
 
 /// Section title above a card: neutral, so the accent stays with actions.
 struct SectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     var isBeta = false
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .font(.ui(12, .semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
@@ -154,7 +154,7 @@ struct BetaBadge: View {
 
 /// Section title with its content inside a settings card.
 struct SettingsSection<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     var isBeta = false
     @ViewBuilder let content: Content
 
