@@ -1,13 +1,19 @@
 import XCTest
 
 final class LocalizableStringsTests: XCTestCase {
-    private func entries() throws -> [(key: String, value: String)] {
+    private static let entryPattern = #"^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$"#
+
+    private func fileText() throws -> String {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("../Resources/en.lproj/Localizable.strings")
             .standardizedFileURL
-        let text = try String(contentsOf: url, encoding: .utf8)
-        let regex = try NSRegularExpression(pattern: #"^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$"#, options: .anchorsMatchLines)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    private func entries() throws -> [(key: String, value: String)] {
+        let text = try fileText()
+        let regex = try NSRegularExpression(pattern: Self.entryPattern, options: .anchorsMatchLines)
         let range = NSRange(text.startIndex..., in: text)
         return regex.matches(in: text, range: range).map {
             (String(text[Range($0.range(at: 1), in: text)!]), String(text[Range($0.range(at: 2), in: text)!]))
@@ -15,10 +21,20 @@ final class LocalizableStringsTests: XCTestCase {
     }
 
     private func placeholders(_ text: String) -> [String] {
-        let regex = try! NSRegularExpression(pattern: "%(?:@|lld|d|f)")
-        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
-            .map { String(text[Range($0.range, in: text)!]) }
+        let stripped = text.replacingOccurrences(of: "%%", with: "")
+        let regex = try! NSRegularExpression(pattern: #"%(?:\d+\$)?[-+ 0#]*\d*(?:\.\d+)?(?:ll|l)?[@dfsuUxX]"#)
+        return regex.matches(in: stripped, range: NSRange(stripped.startIndex..., in: stripped))
+            .map { String(stripped[Range($0.range, in: stripped)!]) }
             .sorted()
+    }
+
+    func testEveryLineIsAnEntry() throws {
+        let regex = try NSRegularExpression(pattern: Self.entryPattern)
+        for line in try fileText().components(separatedBy: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty || trimmed.hasPrefix("//") || trimmed.hasPrefix("/*") || trimmed.hasPrefix("*") { continue }
+            XCTAssertNotNil(regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)), "Malformed line: \(line)")
+        }
     }
 
     func testNoDuplicateKeys() throws {
