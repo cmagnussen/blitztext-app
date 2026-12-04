@@ -90,7 +90,7 @@ final class TextImprovementWorkflow: Workflow {
         transcript = processedRawText
 
         // Phase 2: AI improvement (on device or the connected provider)
-        step("Text wird verbessert ...")
+        step(String(localized: "Text wird verbessert ..."))
 
         // A failure keeps what was said (`AIStepFailed`).
         let improved: String

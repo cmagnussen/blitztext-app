@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Blitztext needs microphone access to transcribe speech.";
+"NSAudioCaptureUsageDescription" = "Blitztext captures audio from online meetings so it can transcribe them on your Mac. Audio does not leave your Mac.";

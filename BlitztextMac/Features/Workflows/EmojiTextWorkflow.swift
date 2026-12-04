@@ -90,7 +90,7 @@ final class EmojiTextWorkflow: Workflow {
         transcript = processedRawText
 
         // Phase 2: Add emojis
-        step("Emojis werden eingef\u{00FC}gt ...")
+        step(String(localized: "Emojis werden eingef\u{00FC}gt ..."))
 
         // A failure keeps what was said (`AIStepFailed`).
         let result: String

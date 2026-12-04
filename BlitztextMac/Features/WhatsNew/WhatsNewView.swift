@@ -16,28 +16,28 @@ enum WhatsNew {
     static let items: [Item] = [
         Item(
             icon: "mic",
-            title: "Mikrofon",
-            detail: "Ein gew\u{00E4}hltes Mikrofon nimmt jetzt direkt auf. Der Eingang von macOS bleibt unver\u{00E4}ndert, ein laufender Call beh\u{00E4}lt sein Mikrofon."
+            title: String(localized: "Mikrofon"),
+            detail: String(localized: "Ein gew\u{00E4}hltes Mikrofon nimmt jetzt direkt auf. Der Eingang von macOS bleibt unver\u{00E4}ndert, ein laufender Call beh\u{00E4}lt sein Mikrofon.")
         ),
         Item(
             icon: "number",
-            title: "Zahlen",
-            detail: "Auf Deutsch stehen Zahlen vor einer Einheit oder W\u{00E4}hrung als Ziffern da, etwa 20 Euro oder 3,5 Prozent. Kleine Zahlen wie zwei Personen bleiben W\u{00F6}rter."
+            title: String(localized: "Zahlen"),
+            detail: String(localized: "Auf Deutsch stehen Zahlen vor einer Einheit oder W\u{00E4}hrung als Ziffern da, etwa 20 Euro oder 3,5 Prozent. Kleine Zahlen wie zwei Personen bleiben W\u{00F6}rter.")
         ),
         Item(
             icon: "character.book.closed",
-            title: "W\u{00F6}rterbuch",
-            detail: "Unter Einstellungen, W\u{00F6}rterbuch kopierst du Begriffe und Ersetzungen als Text und f\u{00FC}gst sie anderswo wieder ein. Dazu kommt nur, was noch fehlt."
+            title: String(localized: "W\u{00F6}rterbuch"),
+            detail: String(localized: "Unter Einstellungen, W\u{00F6}rterbuch kopierst du Begriffe und Ersetzungen als Text und f\u{00FC}gst sie anderswo wieder ein. Dazu kommt nur, was noch fehlt.")
         ),
         Item(
             icon: "text.cursor",
-            title: "Leerzeichen",
-            detail: "Diktierst du gleich nach einem Diktat weiter, fehlt nach dem Punkt kein Leerzeichen mehr. Blitztext liest das Feld dazu auch am Ende der Aufnahme."
+            title: String(localized: "Leerzeichen"),
+            detail: String(localized: "Diktierst du gleich nach einem Diktat weiter, fehlt nach dem Punkt kein Leerzeichen mehr. Blitztext liest das Feld dazu auch am Ende der Aufnahme.")
         ),
         Item(
             icon: "lock.shield",
-            title: "Datenschutz",
-            detail: "Wer Blitztext mit den lokalen Daten entfernt, l\u{00F6}scht jetzt auch den Schl\u{00FC}ssel im Schl\u{00FC}sselbund."
+            title: String(localized: "Datenschutz"),
+            detail: String(localized: "Wer Blitztext mit den lokalen Daten entfernt, l\u{00F6}scht jetzt auch den Schl\u{00FC}ssel im Schl\u{00FC}sselbund.")
         ),
     ]
 }
@@ -86,14 +86,14 @@ struct WhatsNewView: View {
                 if !appState.isConfigured {
                     NoticeRow(
                         icon: "arrow.down.circle",
-                        title: "Noch ein Schritt",
-                        detail: "Lade einmal ein Modell f\u{00FC}r die Spracherkennung, sonst kann Blitztext nicht transkribieren."
+                        title: String(localized: "Noch ein Schritt"),
+                        detail: String(localized: "Lade einmal ein Modell f\u{00FC}r die Spracherkennung, sonst kann Blitztext nicht transkribieren.")
                     )
                 } else if !appState.canRewrite {
                     NoticeRow(
                         icon: "key",
-                        title: "KI-Modi einrichten",
-                        detail: "Ohne Apple Intelligence brauchen Blitztext+, $%&! und :) einen eigenen API-Key."
+                        title: String(localized: "KI-Modi einrichten"),
+                        detail: String(localized: "Ohne Apple Intelligence brauchen Blitztext+, $%&! und :) einen eigenen API-Key.")
                     )
                 }
             }

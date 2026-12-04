@@ -90,7 +90,7 @@ final class DampfAblassenWorkflow: Workflow {
         transcript = processedRawText
 
         // Phase 2: AI rewrite (on device or the connected provider)
-        step("Wird umformuliert ...")
+        step(String(localized: "Wird umformuliert ..."))
 
         // A failure keeps what was said (`AIStepFailed`).
         let answer: String

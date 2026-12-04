@@ -123,7 +123,7 @@ extension View {
 
 /// Section title above a card: neutral, so the accent stays with actions.
 struct SectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     var isBeta = false
 
     var body: some View {
@@ -154,7 +154,7 @@ struct BetaBadge: View {
 
 /// Section title with its content inside a settings card.
 struct SettingsSection<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     var isBeta = false
     @ViewBuilder let content: Content
 
@@ -573,8 +573,8 @@ struct ModelRatingPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            ModelRatingView(label: "Tempo", value: rating.speed)
-            ModelRatingView(label: "Genauigkeit", value: rating.accuracy)
+            ModelRatingView(label: String(localized: "Tempo"), value: rating.speed)
+            ModelRatingView(label: String(localized: "Genauigkeit"), value: rating.accuracy)
             Text(rating.languages)
                 .font(.ui(10.5))
                 .foregroundStyle(.secondary)

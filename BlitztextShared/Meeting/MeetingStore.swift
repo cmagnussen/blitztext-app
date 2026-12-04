@@ -19,17 +19,32 @@ struct MeetingRecord: Codable, Equatable, Identifiable {
     /// Why the summary is missing, e.g. no language model available.
     var summaryNote: String?
 
-    /// "Meeting am 17. Okt. 2026, 11:58": German like the rest of the app, whatever the
-    /// system language.
+    /// "Meeting am 17. Okt. 2026, 11:58": in the language of the app. The title is stored
+    /// as it is; a meeting keeps the language it was recorded in.
     static func title(startedAt date: Date) -> String {
-        "Meeting am " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: "de_DE")))
+        // The date follows the language only when the text did; without a translation of
+        // "Meeting am" (any bundle without it) the title stays German as before.
+        let translated = String(localized: "Meeting am %@") != "Meeting am %@"
+        let locale = Locale(identifier: translated ? Bundle.main.preferredLocalizations.first ?? "de" : "de_DE")
+        let when = date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale))
+        return String(localized: "Meeting am \(when)")
     }
 
-    /// Speaker 0 is the microphone in an online meeting, the person at this Mac.
+    /// Speaker 0 is the microphone in an online meeting, the person at this Mac. German on
+    /// purpose: this is what the transcript for the language model and the tests use. The
+    /// screen and the copy buttons show `displayName(for:)`.
     func name(for speaker: Int) -> String {
         let custom = speakerNames[speaker]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard custom.isEmpty else { return custom }
         return speaker == 0 ? "Ich" : "Person \(speaker)"
+    }
+
+    /// `name(for:)` for the screen: a name the user gave stays as it is, "Ich" and
+    /// "Person N" follow the app language.
+    func displayName(for speaker: Int) -> String {
+        let custom = speakerNames[speaker]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard custom.isEmpty else { return custom }
+        return speaker == 0 ? String(localized: "Ich") : String(localized: "Person \(speaker)")
     }
 
     var speakers: [Int] {
@@ -55,22 +70,26 @@ struct MeetingRecord: Codable, Equatable, Identifiable {
     /// For a language model: the person at this Mac ("Ich") appears as `ownName` unless
     /// renamed, so the tasks they take on are assigned to them and not to a stranger.
     func transcriptText(ownName: String?) -> String {
+        transcript(ownName: ownName, label: name(for:))
+    }
+
+    private func transcript(ownName: String?, label: (Int) -> String) -> String {
         turns.map { turn in
             let renamed = !(speakerNames[turn.speaker]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
-            let name = turn.speaker == 0 && !renamed ? (ownName ?? name(for: 0)) : name(for: turn.speaker)
+            let name = turn.speaker == 0 && !renamed ? (ownName ?? label(0)) : label(turn.speaker)
             return "\(name): \(turn.text)"
         }.joined(separator: "\n\n")
     }
 
     /// Title and transcript by person, e.g. to continue in another AI app.
     var transcriptShareText: String {
-        title + "\n\n" + transcriptText
+        title + "\n\n" + transcript(ownName: nil, label: displayName(for:))
     }
 
     var shareText: String {
         var parts = [title]
         if let summary { parts.append(summary) }
-        parts.append("Transkript\n\n" + transcriptText)
+        parts.append(String(localized: "Transkript") + "\n\n" + transcript(ownName: nil, label: displayName(for:)))
         return parts.joined(separator: "\n\n")
     }
 

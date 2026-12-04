@@ -61,15 +61,15 @@ final class RecordingPillInteractionView<Content: View>: NSHostingView<Content> 
         menu.autoenablesItems = false
         let title: String
         if case .meeting? = menuSession {
-            title = "Für dieses Meeting ausblenden"
+            title = String(localized: "Für dieses Meeting ausblenden")
         } else {
-            title = "Für dieses Diktat ausblenden"
+            title = String(localized: "Für dieses Diktat ausblenden")
         }
         let hide = NSMenuItem(title: title, action: #selector(hideSession), keyEquivalent: "")
         hide.target = self
         hide.isEnabled = menuSession != nil
         menu.addItem(hide)
-        let reset = NSMenuItem(title: "Position zurücksetzen", action: #selector(resetPosition), keyEquivalent: "")
+        let reset = NSMenuItem(title: String(localized: "Position zurücksetzen"), action: #selector(resetPosition), keyEquivalent: "")
         reset.target = self
         menu.addItem(reset)
         NSMenu.popUpContextMenu(menu, with: event, for: self)

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Blitztext benötigt Mikrofon-Zugriff für die Sprach-Transkription.";
+"NSAudioCaptureUsageDescription" = "Blitztext nimmt den Ton eines Online-Meetings auf, damit es auf deinem Mac mitgeschrieben werden kann. Der Ton verlässt den Mac nicht.";

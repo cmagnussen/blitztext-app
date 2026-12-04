@@ -11,8 +11,8 @@ enum MeetingKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .room: return "Im Raum"
-        case .online: return "Online"
+        case .room: return String(localized: "Im Raum")
+        case .online: return String(localized: "Online")
         }
     }
 }
@@ -108,8 +108,8 @@ struct MeetingView: View {
     }
 
     private var headerTitle: String {
-        if showsArchive { return "Meetings" }
-        return isIdle ? "Neues Meeting" : "Meeting"
+        if showsArchive { return String(localized: "Meetings") }
+        return isIdle ? String(localized: "Neues Meeting") : String(localized: "Meeting")
     }
 
     /// "Meetings" always shows the earlier meetings, also while one is recorded or evaluated.
@@ -147,13 +147,13 @@ struct MeetingView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    Text(recordsSystemAudio ? "Online-Meeting" : "Meeting im Raum")
+                    Text(recordsSystemAudio ? String(localized: "Online-Meeting") : String(localized: "Meeting im Raum"))
                         .font(.ui(12.5, .semibold))
                     if recordsSystemAudio { BetaBadge() }
                 }
                 Text(recordsSystemAudio
-                     ? "Nimmt dein Mikrofon (Ich) und den Ton des Macs (die anderen) auf, zum Beispiel aus Teams, Zoom oder Meet. Mit Kopfh\u{00F6}rern wird das Transkript am saubersten."
-                     : "Nimmt das Mikrofon dieses Macs auf und erkennt, wer spricht. Gedacht f\u{00FC}r Gespr\u{00E4}che vor Ort.")
+                     ? String(localized: "Nimmt dein Mikrofon (Ich) und den Ton des Macs (die anderen) auf, zum Beispiel aus Teams, Zoom oder Meet. Mit Kopfh\u{00F6}rern wird das Transkript am saubersten.")
+                     : String(localized: "Nimmt das Mikrofon dieses Macs auf und erkennt, wer spricht. Gedacht f\u{00FC}r Gespr\u{00E4}che vor Ort."))
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -163,7 +163,7 @@ struct MeetingView: View {
                         NSPasteboard.general.setString(Self.chatNote, forType: .string)
                         copiedChatNote = true
                     } label: {
-                        Label(copiedChatNote ? "Kopiert, im Chat einf\u{00FC}gen" : "Frage f\u{00FC}r den Chat kopieren", systemImage: copiedChatNote ? "checkmark" : "doc.on.doc")
+                        Label(copiedChatNote ? String(localized: "Kopiert, im Chat einf\u{00FC}gen") : String(localized: "Frage f\u{00FC}r den Chat kopieren"), systemImage: copiedChatNote ? "checkmark" : "doc.on.doc")
                     }
                     .buttonStyle(.subtle)
                     .help("Beim ersten Mal fragt macOS nach der Freigabe f\u{00FC}r Systemaudio.")
@@ -175,21 +175,21 @@ struct MeetingView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 optionRow(
-                    "Live-Notizen", isBeta: true,
+                    String(localized: "Live-Notizen"), isBeta: true,
                     caption: LiveNotesController.isAvailable
-                        ? "Schreibt w\u{00E4}hrend des Meetings mit"
-                        : "Braucht Apple Intelligence, ein lokales KI-Modell oder einen Modell-Server auf diesem Mac",
+                        ? String(localized: "Schreibt w\u{00E4}hrend des Meetings mit")
+                        : String(localized: "Braucht Apple Intelligence, ein lokales KI-Modell oder einen Modell-Server auf diesem Mac"),
                     help: LiveNotesController.isAvailable
-                        ? "Alle zweieinhalb Minuten schreibt Blitztext mit, was besprochen und entschieden wurde. Bleibt auf diesem Mac."
-                        : "Ein lokales KI-Modell l\u{00E4}dst du in den Einstellungen unter Meeting. Ein Modell-Server l\u{00E4}uft \u{00FC}ber Modelle, Eigene Adresse mit localhost.",
+                        ? String(localized: "Alle zweieinhalb Minuten schreibt Blitztext mit, was besprochen und entschieden wurde. Bleibt auf diesem Mac.")
+                        : String(localized: "Ein lokales KI-Modell l\u{00E4}dst du in den Einstellungen unter Meeting. Ein Modell-Server l\u{00E4}uft \u{00FC}ber Modelle, Eigene Adresse mit localhost."),
                     isOn: $wantsLiveNotes
                 )
                 .disabled(!LiveNotesController.isAvailable)
                 Divider().opacity(0.5).padding(.horizontal, 14)
                 optionRow(
-                    "Danach zusammenfassen",
-                    caption: "Mit Entscheidungen und To-dos",
-                    help: "Aus: nur das Transkript mit Personen, schneller. Die Zusammenfassung geht auch sp\u{00E4}ter.",
+                    String(localized: "Danach zusammenfassen"),
+                    caption: String(localized: "Mit Entscheidungen und To-dos"),
+                    help: String(localized: "Aus: nur das Transkript mit Personen, schneller. Die Zusammenfassung geht auch sp\u{00E4}ter."),
                     isOn: $appState.appSettings.summarizesMeetings
                 )
             }
@@ -200,14 +200,14 @@ struct MeetingView: View {
                     icon: "exclamationmark.triangle.fill",
                     title: blocker,
                     tint: BlitztextTheme.danger,
-                    actionTitle: "Einstellungen",
+                    actionTitle: String(localized: "Einstellungen"),
                     action: { appState.openSettings(.models) }
                 )
             }
 
             NoticeRow(
                 icon: "hand.raised.fill",
-                title: "Bitte vorher alle Anwesenden informieren und um ihr Einverst\u{00E4}ndnis bitten.",
+                title: String(localized: "Bitte vorher alle Anwesenden informieren und um ihr Einverst\u{00E4}ndnis bitten."),
                 tint: BlitztextTheme.danger
             )
 
@@ -228,8 +228,8 @@ struct MeetingView: View {
             if meeting.isRecording || meeting.isProcessing {
                 NoticeRow(
                     icon: "person.2.wave.2.fill",
-                    title: meeting.isRecording ? "Meeting wird aufgenommen" : "Meeting wird ausgewertet",
-                    actionTitle: "\u{00D6}ffnen",
+                    title: meeting.isRecording ? String(localized: "Meeting wird aufgenommen") : String(localized: "Meeting wird ausgewertet"),
+                    actionTitle: String(localized: "\u{00D6}ffnen"),
                     action: { appState.meetingEntry = .start }
                 )
             }
@@ -285,8 +285,8 @@ struct MeetingView: View {
     }
 
     private var recordingTitle: String {
-        if meeting.pausedAt != nil { return "Pausiert, nichts wird aufgenommen" }
-        return meeting.isRecordingSystemAudio ? "Aufnahme l\u{00E4}uft, mit Ton des Macs" : "Aufnahme l\u{00E4}uft"
+        if meeting.pausedAt != nil { return String(localized: "Pausiert, nichts wird aufgenommen") }
+        return meeting.isRecordingSystemAudio ? String(localized: "Aufnahme l\u{00E4}uft, mit Ton des Macs") : String(localized: "Aufnahme l\u{00E4}uft")
     }
 
     private var recordsSystemAudio: Bool {
@@ -294,7 +294,7 @@ struct MeetingView: View {
     }
 
     /// Asked in the call's chat before starting, so everyone can agree in writing.
-    static let chatNote = "Ich w\u{00FC}rde dieses Meeting gern mit Blitztext aufnehmen und auf meinem Mac transkribieren und zusammenfassen lassen. Ton und Text bleiben auf meinem Mac, die Aufnahme wird nach der Auswertung gel\u{00F6}scht. Ist das f\u{00FC}r alle in Ordnung?"
+    static var chatNote: String { String(localized: "Ich w\u{00FC}rde dieses Meeting gern mit Blitztext aufnehmen und auf meinem Mac transkribieren und zusammenfassen lassen. Ton und Text bleiben auf meinem Mac, die Aufnahme wird nach der Auswertung gel\u{00F6}scht. Ist das f\u{00FC}r alle in Ordnung?") }
 
     private var storedMeetings: [MeetingRecord] {
         meeting.store.meetings.filter { $0.id != meeting.recordingID }
@@ -321,7 +321,7 @@ struct MeetingView: View {
                                     .font(.ui(12.5, .medium))
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
-                                Text(record.status == .done ? summaryLine(record) : "Noch nicht ausgewertet, klicken zum Auswerten")
+                                Text(record.status == .done ? summaryLine(record) : String(localized: "Noch nicht ausgewertet, klicken zum Auswerten"))
                                     .font(.ui(11))
                                     .foregroundStyle(.secondary)
                             }
@@ -398,7 +398,7 @@ struct MeetingView: View {
             Button {
                 if meeting.pausedAt == nil { meeting.pause() } else { meeting.resume() }
             } label: {
-                Label(meeting.pausedAt == nil ? "Pausieren" : "Fortsetzen", systemImage: meeting.pausedAt == nil ? "pause.fill" : "record.circle")
+                Label(meeting.pausedAt == nil ? String(localized: "Pausieren") : String(localized: "Fortsetzen"), systemImage: meeting.pausedAt == nil ? "pause.fill" : "record.circle")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.subtle)
@@ -496,9 +496,9 @@ struct MeetingView: View {
             // At the top: a long meeting would put them far below the transcript.
             HStack(spacing: 8) {
                 // The bare transcript by person, e.g. to continue in another AI app.
-                copyButton("Transkript kopieren", target: .transcript, text: record.transcriptShareText)
+                copyButton(String(localized: "Transkript kopieren"), target: .transcript, text: record.transcriptShareText)
                 if record.summary != nil {
-                    copyButton("Alles kopieren", target: .everything, text: record.shareText)
+                    copyButton(String(localized: "Alles kopieren"), target: .everything, text: record.shareText)
                 }
                 Spacer()
             }
@@ -515,7 +515,7 @@ struct MeetingView: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Circle().fill(color(for: speaker)).frame(width: 7, height: 7)
-                                Text(record.name(for: speaker))
+                                Text(record.displayName(for: speaker))
                                 Image(systemName: "pencil")
                                     .font(.ui(9, .semibold))
                                     .foregroundStyle(.secondary)
@@ -541,7 +541,7 @@ struct MeetingView: View {
                             // go to another person without renaming the whole person.
                             Menu {
                                 ForEach(record.speakers.filter { $0 != turn.speaker }, id: \.self) { speaker in
-                                    Button(record.name(for: speaker)) {
+                                    Button(record.displayName(for: speaker)) {
                                         meeting.reassign(turn: turn.id, to: speaker, in: record.id)
                                     }
                                 }
@@ -550,7 +550,7 @@ struct MeetingView: View {
                                     meeting.reassign(turn: turn.id, to: record.turns.nextSpeaker, in: record.id)
                                 }
                             } label: {
-                                Text(record.name(for: turn.speaker))
+                                Text(record.displayName(for: turn.speaker))
                                     .font(.ui(11.5, .semibold))
                                     .foregroundStyle(color(for: turn.speaker))
                             }
@@ -620,7 +620,7 @@ struct MeetingView: View {
                     .foregroundStyle(.secondary)
 
                 HStack(spacing: 8) {
-                    copyButton("Kopieren", target: .summary, text: summary)
+                    copyButton(String(localized: "Kopieren"), target: .summary, text: summary)
                     Button {
                         resummarize(record.id)
                     } label: {
@@ -630,7 +630,7 @@ struct MeetingView: View {
                     .disabled(isResummarizing)
                 }
             } else {
-                Text(record.summaryNote ?? "Noch keine Zusammenfassung.")
+                Text(record.summaryNote ?? String(localized: "Noch keine Zusammenfassung."))
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -663,7 +663,7 @@ struct MeetingView: View {
             }
             copied = target
         } label: {
-            Label(copied == target ? "Kopiert" : title, systemImage: copied == target ? "checkmark" : "doc.on.doc")
+            Label(copied == target ? String(localized: "Kopiert") : title, systemImage: copied == target ? "checkmark" : "doc.on.doc")
                 .lineLimit(1)
                 .fixedSize()
         }
@@ -689,8 +689,8 @@ struct MeetingView: View {
 
     private func summaryLine(_ record: MeetingRecord) -> String {
         let minutes = Int((record.duration / 60).rounded())
-        let duration = minutes < 1 ? "unter 1 Min." : "\(minutes) Min."
-        let people = record.speakers.count == 1 ? "1 Person" : "\(record.speakers.count) Personen"
+        let duration = minutes < 1 ? String(localized: "unter 1 Min.") : String(localized: "\(minutes) Min.")
+        let people = record.speakers.count == 1 ? String(localized: "1 Person") : String(localized: "\(record.speakers.count) Personen")
         return "\(duration), \(people)"
     }
 

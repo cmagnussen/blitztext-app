@@ -210,9 +210,10 @@ struct AppSettings: Codable {
 
 struct TranscriptionSettings: Codable {
     /// What the user dictates: a language code that Parakeet gets as a hint, or
-    /// `automaticLanguage`. "de" stays the default: most dictations are German, and on very
-    /// short or quiet German recordings the hint keeps Parakeet from switching languages.
-    var language: String = "de"
+    /// `automaticLanguage`. New installs follow the app language (English or German): a fixed
+    /// hint keeps Parakeet from switching languages on very short or quiet recordings. Saved
+    /// values decode unchanged.
+    var language: String = AppLanguage.defaultDictationLanguage(preferredLocalizations: Bundle.main.preferredLocalizations)
 
     /// No hint: Parakeet detects the language of each dictation. For people who dictate in
     /// several languages; an English dictation is then not pulled towards German.

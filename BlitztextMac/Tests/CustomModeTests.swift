@@ -197,6 +197,17 @@ final class CustomModeTests: XCTestCase {
         XCTAssertEqual(Set(CustomMode.symbols).count, CustomMode.symbols.count, "no symbol twice")
     }
 
+    /// A template counts as taken under its German name and its English one, so a language
+    /// switch does not offer it a second time.
+    func testTemplateIsTakenUnderGermanAndEnglishName() {
+        let english: (String) -> String = { $0 == "Als E-Mail" ? "As an email" : $0 }
+        let mail = CustomModeTemplate.email
+        XCTAssertTrue(mail.takenNames(english: english).contains("Als E-Mail"))
+        XCTAssertTrue(mail.takenNames(english: english).contains("As an email"))
+        XCTAssertFalse(mail.takenNames(english: english).contains("Bullet points"))
+        XCTAssertTrue(CustomModeTemplate.bullets.takenNames(english: english).contains("Stichpunkte"))
+    }
+
     func testCatalogNamesOwnModes() {
         var mode = CustomMode.new(name: "  Antworten ", icon: "arrowshape.turn.up.left.fill", prompt: "Antworte kurz.")
         mode.colorChoice = .day

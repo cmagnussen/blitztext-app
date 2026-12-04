@@ -55,7 +55,7 @@ struct WorkflowRowView: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .help(compact ? (subtitle ?? type.subtitle) : "Startet \(customName ?? type.displayName)")
+        .help(compact ? (subtitle ?? type.subtitle) : String(localized: "Startet \(customName ?? type.displayName)"))
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.12)) {
                 isHovered = hovering

@@ -30,6 +30,16 @@ Keep changes small when possible. Avoid unrelated cleanup in the same PR.
 ./build.sh --debug
 ```
 
+## Translations
+
+The app is German and English. German text stays in the code and is the key. With the setting "System", the app picks the first language in the system list that it offers (German or English); when none is in the list it shows German.
+
+- Add the English line to `BlitztextMac/Resources/en.lproj/Localizable.strings`, one entry per key.
+- Interpolations become format keys (`%@`, `%lld`) and must match in both languages.
+- Never pass user text (mode names, transcripts, dictionary terms) through a key.
+- Key drift: German text is the key, so editing a German literal in code silently drops its English text. After changing a German string, update its key in `en.lproj/Localizable.strings` too (a CI check that compares the compiler's extracted keys with the table is a possible follow-up).
+- Run the tests; `LocalizableStringsTests` checks the file.
+
 ## Security And Privacy
 
 - Never commit API keys, tokens, private audio, or confidential transcripts.

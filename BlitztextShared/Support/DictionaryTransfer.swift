@@ -33,26 +33,26 @@ enum DictionaryTransfer {
         /// The line shown after an import.
         var message: String {
             if rejectedAsProse {
-                return "Das sieht nach normalem Text aus, nicht nach einem Wörterbuch. Es wurde nichts hinzugefügt."
+                return String(localized: "Das sieht nach normalem Text aus, nicht nach einem Wörterbuch. Es wurde nichts hinzugefügt.")
             }
             if found == 0 {
-                return "Im Text steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile, Ersetzungen als „gesprochen -> geschrieben“."
+                return String(localized: "Im Text steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile, Ersetzungen als „gesprochen -> geschrieben“.")
             }
             var sentence: String
             if addedTerms == 0, addedReplacements == 0 {
-                sentence = "Alles davon steht schon im Wörterbuch."
+                sentence = String(localized: "Alles davon steht schon im Wörterbuch.")
             } else {
-                let terms = addedTerms == 1 ? "1 Begriff" : "\(addedTerms) Begriffe"
-                let rules = addedReplacements == 1 ? "1 Ersetzung" : "\(addedReplacements) Ersetzungen"
+                let terms = addedTerms == 1 ? String(localized: "1 Begriff") : String(localized: "\(addedTerms) Begriffe")
+                let rules = addedReplacements == 1 ? String(localized: "1 Ersetzung") : String(localized: "\(addedReplacements) Ersetzungen")
                 switch (addedTerms, addedReplacements) {
-                case (_, 0): sentence = "\(terms) hinzugefügt."
-                case (0, _): sentence = "\(rules) hinzugefügt."
-                default: sentence = "\(terms) und \(rules) hinzugefügt."
+                case (_, 0): sentence = String(localized: "\(terms) hinzugefügt.")
+                case (0, _): sentence = String(localized: "\(rules) hinzugefügt.")
+                default: sentence = String(localized: "\(terms) und \(rules) hinzugefügt.")
                 }
             }
             if keptDifferentReplacements > 0 {
-                let rules = keptDifferentReplacements == 1 ? "1 Ersetzung" : "\(keptDifferentReplacements) Ersetzungen"
-                sentence += " \(rules) nicht übernommen, weil sie hier anders geschrieben wird."
+                let rules = keptDifferentReplacements == 1 ? String(localized: "1 Ersetzung") : String(localized: "\(keptDifferentReplacements) Ersetzungen")
+                sentence += " " + String(localized: "\(rules) nicht übernommen, weil sie hier anders geschrieben wird.")
             }
             return sentence
         }
@@ -95,9 +95,13 @@ enum DictionaryTransfer {
         let skipped = unexportableCount(terms: terms, replacements: replacements)
         let termCount = terms.count - terms.filter { firstSeparator(in: $0.trimmingCharacters(in: .whitespacesAndNewlines)) != nil }.count
         let ruleCount = replacements.count - replacements.filter { firstSeparator(in: $0.spoken.trimmingCharacters(in: .whitespacesAndNewlines)) != nil }.count
-        var message = "\(termCount) \(termCount == 1 ? "Begriff" : "Begriffe") und \(ruleCount) \(ruleCount == 1 ? "Ersetzung" : "Ersetzungen") kopiert."
+        let terms = termCount == 1 ? String(localized: "1 Begriff") : String(localized: "\(termCount) Begriffe")
+        let rules = ruleCount == 1 ? String(localized: "1 Ersetzung") : String(localized: "\(ruleCount) Ersetzungen")
+        var message = String(localized: "\(terms) und \(rules) kopiert.")
         if skipped > 0 {
-            message += " \(skipped) \(skipped == 1 ? "Eintrag enthält" : "Einträge enthalten") einen Pfeil oder Tab und \(skipped == 1 ? "wurde" : "wurden") nicht kopiert."
+            message += " " + (skipped == 1
+                ? String(localized: "1 Eintrag enthält einen Pfeil oder Tab und wurde nicht kopiert.")
+                : String(localized: "\(skipped) Einträge enthalten einen Pfeil oder Tab und wurden nicht kopiert."))
         }
         return message
     }

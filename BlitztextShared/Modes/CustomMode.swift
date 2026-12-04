@@ -54,9 +54,9 @@ enum CustomModeColor: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .day: return "Blau"
-        case .evening: return "Violett"
-        case .night: return "Lila"
+        case .day: return String(localized: "Blau")
+        case .evening: return String(localized: "Violett")
+        case .night: return String(localized: "Lila")
         }
     }
 }
@@ -68,8 +68,34 @@ struct CustomModeTemplate: Identifiable {
     let icon: String
     let prompt: String
 
+    /// `name` stays German: a template counts as taken when a mode has that name (or the
+    /// displayed one), so a switch of the app language does not offer it a second time.
+    var displayName: String {
+        switch id {
+        case "email": String(localized: "Als E-Mail")
+        case "reply": String(localized: "Antworten")
+        case "bullets": String(localized: "Stichpunkte")
+        case "english": String(localized: "Auf Englisch")
+        case "summary": String(localized: "Kurzfassung")
+        default: name
+        }
+    }
+
+    /// The names a mode may carry for this template: German, the current language and English
+    /// (a mode made in one language must still count after a switch to the other).
+    /// `english` is injectable for tests; it looks the German name up in the `en` table.
+    func takenNames(english: (String) -> String = CustomModeTemplate.englishName) -> Set<String> {
+        [name, displayName, english(name)]
+    }
+
+    static func englishName(_ german: String) -> String {
+        guard let path = Bundle.main.path(forResource: "en", ofType: "lproj"), let bundle = Bundle(path: path) else { return german }
+        return bundle.localizedString(forKey: german, value: german, table: nil)
+    }
+
+    /// A new mode takes the displayed name: from then on it is the user's own text.
     func makeMode() -> CustomMode {
-        .new(name: name, icon: icon, prompt: prompt)
+        .new(name: displayName, icon: icon, prompt: prompt)
     }
 
     static let email = CustomModeTemplate(

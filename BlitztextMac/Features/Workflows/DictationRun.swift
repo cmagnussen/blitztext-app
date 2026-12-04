@@ -22,9 +22,9 @@ protocol NoSpeechVerdict: Error {
 /// only differ in what they do with the recording (transcribe, then maybe rewrite).
 @MainActor
 final class DictationRun {
-    nonisolated static let recordingMessage = "Aufnahme l\u{00E4}uft ..."
-    nonisolated static let transcribingMessage = "Wird transkribiert ..."
-    nonisolated static let nothingRecognizedMessage = "Keine Aufnahme erkannt."
+    nonisolated static let recordingMessage = String(localized: "Aufnahme l\u{00E4}uft ...")
+    nonisolated static let transcribingMessage = String(localized: "Wird transkribiert ...")
+    nonisolated static let nothingRecognizedMessage = String(localized: "Keine Aufnahme erkannt.")
     /// Shorter recordings without speech are not kept (`UnfinishedRecordings`).
     nonisolated static let minimumSecondsKeptWithoutSpeech = HallucinationFilter.accidentalRecordingSeconds
 
@@ -105,7 +105,7 @@ final class DictationRun {
             return nil
         }
         guard let url = recorder.recordingURL else {
-            onPhase?(.error("Keine Aufnahme vorhanden."))
+            onPhase?(.error(String(localized: "Keine Aufnahme vorhanden.")))
             return nil
         }
 

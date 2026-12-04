@@ -90,22 +90,22 @@ final class MenuBarStatusController {
     private func tooltip(for status: MenuBarStatus) -> String {
         switch status {
         case .idle:
-            return "Blitztext ist bereit"
+            return String(localized: "Blitztext ist bereit")
         case .recording(let type):
-            return "\(type.displayName): Aufnahme läuft"
+            return String(localized: "\(type.displayName): Aufnahme läuft")
         case .processing(let type):
-            return "\(type.displayName): Verarbeitung läuft"
+            return String(localized: "\(type.displayName): Verarbeitung läuft")
         case .success(let type):
             if let type {
-                return "\(type.displayName): Fertig"
+                return String(localized: "\(type.displayName): Fertig")
             }
-            return "Blitztext: Fertig"
+            return String(localized: "Blitztext: Fertig")
         case .copied:
-            return "Blitztext: Text liegt in der Zwischenablage"
+            return String(localized: "Blitztext: Text liegt in der Zwischenablage")
         case .error(let type, let message):
             return "\(type?.displayName ?? "Blitztext"): \(message)"
         case .meeting:
-            return "Meeting: Aufnahme l\u{00E4}uft"
+            return String(localized: "Meeting: Aufnahme l\u{00E4}uft")
         }
     }
 

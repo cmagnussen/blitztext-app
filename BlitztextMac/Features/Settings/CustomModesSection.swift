@@ -17,7 +17,7 @@ struct CustomModesSection: View {
     /// Templates whose name is not taken yet, as on iOS.
     private var openTemplates: [CustomModeTemplate] {
         let names = Set(modes.map(\.name))
-        return CustomModeTemplate.all.filter { !names.contains($0.name) }
+        return CustomModeTemplate.all.filter { names.isDisjoint(with: $0.takenNames()) }
     }
 
     var body: some View {
@@ -49,7 +49,7 @@ struct CustomModesSection: View {
 
             HStack(spacing: 10) {
                 Button {
-                    add(.new(name: "Neuer Modus"))
+                    add(.new(name: String(localized: "Neuer Modus")))
                 } label: {
                     Label("Neuer Modus", systemImage: "plus")
                 }
@@ -58,7 +58,7 @@ struct CustomModesSection: View {
                 if !openTemplates.isEmpty {
                     Menu {
                         ForEach(openTemplates) { template in
-                            Button(template.name) { add(template.makeMode()) }
+                            Button(template.displayName) { add(template.makeMode()) }
                         }
                     } label: {
                         Label("Aus Vorlage", systemImage: "square.on.square")
@@ -112,13 +112,13 @@ struct CustomModesSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isExpanded ? "Zuklappen" : "Bearbeiten")
+        .help(isExpanded ? String(localized: "Zuklappen") : String(localized: "Bearbeiten"))
         .accessibilityLabel("\(WorkflowType.customName(mode)) bearbeiten")
     }
 
     /// The start of the instruction, so modes are easy to tell apart.
     private static func summary(of mode: CustomMode) -> String {
-        guard mode.hasInstruction else { return "Ohne Anweisung: wortgenau" }
+        guard mode.hasInstruction else { return String(localized: "Ohne Anweisung: wortgenau") }
         return mode.prompt
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .components(separatedBy: .newlines)
@@ -217,7 +217,7 @@ private struct CustomModeEditor: View {
         }
     }
 
-    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func field<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.ui(12))
@@ -280,20 +280,20 @@ private struct CustomModeEditor: View {
     private var engineNote: (text: String, isProblem: Bool)? {
         guard mode.wrappedValue.hasInstruction else { return nil }
         guard appState.canRewrite else {
-            return ("Braucht Apple Intelligence oder einen API-Key unter Allgemein. Bis dahin lässt sich der Modus nicht starten.", true)
+            return (String(localized: "Braucht Apple Intelligence oder einen API-Key unter Allgemein. Bis dahin lässt sich der Modus nicht starten."), true)
         }
         if let provider = appState.providerInUse {
-            return ("Läuft über deinen Modell-Anbieter (\(provider)).", false)
+            return (String(localized: "Läuft über deinen Modell-Anbieter (\(provider))."), false)
         }
-        return ("Läuft mit Apple Intelligence auf diesem Mac. Der Text verlässt den Mac nicht.", false)
+        return (String(localized: "Läuft mit Apple Intelligence auf diesem Mac. Der Text verlässt den Mac nicht."), false)
     }
 
     private func confirmDelete() {
         let alert = NSAlert()
-        alert.messageText = "„\(WorkflowType.customName(mode.wrappedValue))“ löschen?"
-        alert.informativeText = "Das eigene Kürzel wird entfernt. Apps und Websites mit diesem Modus nutzen wieder Blitztext."
-        alert.addButton(withTitle: "Löschen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = String(localized: "„\(WorkflowType.customName(mode.wrappedValue))“ löschen?")
+        alert.informativeText = String(localized: "Das eigene Kürzel wird entfernt. Apps und Websites mit diesem Modus nutzen wieder Blitztext.")
+        alert.addButton(withTitle: String(localized: "Löschen"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         onDelete()

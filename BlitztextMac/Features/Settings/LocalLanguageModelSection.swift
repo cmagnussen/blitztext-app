@@ -29,9 +29,9 @@ struct LocalLanguageModelSection: View {
 
     private var footnote: String {
         let mac = LocalModelVariant.isAppleSilicon
-            ? "Dieser Mac hat \(memoryGB) GB Arbeitsspeicher."
-            : "Dieser Mac hat keinen Apple-Chip."
-        return mac + " Ist ein Modell geladen, nutzen Meetings es automatisch. Gemma 4 von Google, Lizenz Apache 2.0."
+            ? String(localized: "Dieser Mac hat \(memoryGB) GB Arbeitsspeicher.")
+            : String(localized: "Dieser Mac hat keinen Apple-Chip.")
+        return mac + String(localized: " Ist ein Modell geladen, nutzen Meetings es automatisch. Gemma 4 von Google, Lizenz Apache 2.0.")
     }
 
     private func row(_ variant: LocalModelVariant) -> some View {
@@ -42,9 +42,9 @@ struct LocalLanguageModelSection: View {
                 Text(variant.name)
                     .font(.ui(12.5, .semibold))
                 if store.preferredInstalled == variant {
-                    badge("Wird genutzt")
+                    badge(String(localized: "Wird genutzt"))
                 } else if LocalModelVariant.recommended() == variant, state != .installed {
-                    badge("Passt zu diesem Mac")
+                    badge(String(localized: "Passt zu diesem Mac"))
                 }
                 Spacer(minLength: 8)
                 action(variant, state: state, support: support)
@@ -74,9 +74,9 @@ struct LocalLanguageModelSection: View {
     }
 
     private func details(_ variant: LocalModelVariant, support: LocalModelVariant.Support) -> String {
-        let size = "Download \(LocalModelStore.gigabytes(variant.downloadSize))"
+        let size = String(localized: "Download \(LocalModelStore.gigabytes(variant.downloadSize))")
         let memory = String(format: "%.0f", variant.memoryInUse.rounded(.up))
-        let needs = "braucht beim Zusammenfassen etwa \(memory) GB Arbeitsspeicher, empfohlen ab \(variant.minimumMemoryGB) GB"
+        let needs = String(localized: "braucht beim Zusammenfassen etwa \(memory) GB Arbeitsspeicher, empfohlen ab \(variant.minimumMemoryGB) GB")
         switch support {
         case .available:
             return "\(variant.purpose). \(size), \(needs)."
