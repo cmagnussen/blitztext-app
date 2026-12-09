@@ -734,7 +734,7 @@ struct CustomizeSettingsView: View {
                     .toggleStyle(.trailingSwitch)
                     .font(.ui(11.5))
 
-                Text("Setzt Leerzeichen und Gro\u{00DF}- und Kleinschreibung passend zum Text davor und danach. Blitztext liest dazu das Textfeld \u{00FC}ber die Bedienungshilfen, Passwortfelder nie.")
+                Text("Setzt Leerzeichen und Gro\u{00DF}- und Kleinschreibung passend zum Text davor und danach, am Ende eines mehrzeiligen Textfelds auch ein Leerzeichen zum Weiterschreiben. Blitztext liest dazu das Textfeld \u{00FC}ber die Bedienungshilfen, Passwortfelder nie.")
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -822,8 +822,20 @@ struct CustomizeSettingsView: View {
                     .disabled(appState.isDownloadingLocalModel)
                 }
 
+                Text(SpeechModelRecommendation.line(selected: appState.selectedLocalModelName))
+                    .font(.ui(11.5, .medium))
+                    .foregroundStyle(BlitztextTheme.accent)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 if let rating = LocalModelRating.rating(for: appState.selectedLocalModelName) {
                     ModelRatingPanel(rating: rating, modelName: appState.selectedLocalModelName)
+                }
+
+                if LocalTranscriptionService.normalizedModelName(appState.selectedLocalModelName) != ParakeetTranscriber.modelName {
+                    Text(SpeechModelRecommendation.meetingNote)
+                        .font(.ui(10.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let progress = appState.localModelDownloadProgress {
@@ -899,9 +911,17 @@ struct CustomizeSettingsView: View {
             }
 
             if pane == .workflows {
+            ForEach([WorkflowType.tapTalk, .localTapTalk]) { type in
+                SettingsSection(title: appState.displayName(for: type)) {
+                    ModeSummary(appState: appState, type: type)
+                    PressReturnAfterInsertToggle(appState: appState, type: type)
+                }
+            }
+
             // MARK: Blitztext+
             SettingsSection(title: appState.displayName(for: .textImprover)) {
                 ModeSummary(appState: appState, type: .textImprover)
+                PressReturnAfterInsertToggle(appState: appState, type: .textImprover)
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Schreibstil")
@@ -942,6 +962,7 @@ struct CustomizeSettingsView: View {
             // MARK: Blitztext $%&!
             SettingsSection(title: appState.displayName(for: .dampfAblassen)) {
                 ModeSummary(appState: appState, type: .dampfAblassen)
+                PressReturnAfterInsertToggle(appState: appState, type: .dampfAblassen)
 
                 DisclosureGroup(isExpanded: $showsDampfPrompt) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -968,6 +989,7 @@ struct CustomizeSettingsView: View {
             // MARK: Blitztext :)
             SettingsSection(title: appState.displayName(for: .emojiText)) {
                 ModeSummary(appState: appState, type: .emojiText)
+                PressReturnAfterInsertToggle(appState: appState, type: .emojiText)
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Emoji-Dichte")
@@ -1196,6 +1218,27 @@ struct CustomizeSettingsView: View {
 }
 
 // MARK: - Mode settings helpers
+
+struct PressReturnAfterInsertToggle: View {
+    @Bindable var appState: AppState
+    let type: WorkflowType
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("Nach dem Einfügen Enter drücken", isOn: Binding(
+                get: { appState.appSettings.pressesReturn(for: type) },
+                set: { appState.appSettings.setPressesReturn($0, for: type) }
+            ))
+            .toggleStyle(.trailingSwitch)
+            .font(.ui(11.5))
+
+            Text("Enter sendet in vielen Apps die Eingabe ab, etwa im Chat oder in der Suche.")
+                .font(.ui(12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
 
 /// What a mode does and which shortcut starts it, at the top of its settings.
 private struct ModeSummary: View {

@@ -6,6 +6,16 @@ import Foundation
 ///
 /// Plain rules instead of the language model, so it also works for word-for-word dictation.
 enum InsertionFitter {
+    /// Leave room to keep typing after a dictation at a known field end. The read has to
+    /// show text before the cursor: an app that reports an empty value for a field that has
+    /// text (a hidden input element) looks the same as an empty field, and guessing there
+    /// puts a space into the middle of the text.
+    static func appendingSpaceAtFieldEnd(_ text: String, field: FocusedField?) -> String {
+        guard let field, !field.textBefore.isEmpty, field.textAfter.isEmpty, field.selectedText.isEmpty,
+              let last = text.last, !last.isWhitespace else { return text }
+        return text + " "
+    }
+
     static func fit(_ text: String, before: String, after: String) -> String {
         var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !result.isEmpty else { return text }

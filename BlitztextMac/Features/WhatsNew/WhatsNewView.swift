@@ -4,7 +4,7 @@ import SwiftUI
 /// or right after the first dictation for people who only use the shortcuts.
 enum WhatsNew {
     /// Bump together with the items when a release deserves a note.
-    static let version = "1.19"
+    static let version = "1.20"
 
     struct Item: Identifiable {
         let icon: String
@@ -15,29 +15,44 @@ enum WhatsNew {
 
     static let items: [Item] = [
         Item(
-            icon: "mic",
-            title: "Mikrofon",
-            detail: "Ein gew\u{00E4}hltes Mikrofon nimmt jetzt direkt auf. Der Eingang von macOS bleibt unver\u{00E4}ndert, ein laufender Call beh\u{00E4}lt sein Mikrofon."
+            icon: "waveform.circle",
+            title: "Cohere Transcribe",
+            detail: "Im Men\u{00FC} unter Modell steht jetzt Cohere Transcribe 2 Nano zur Wahl, jedes Modell mit Balken f\u{00FC}r Genauigkeit und Tempo. Nano macht weniger Fehler als Parakeet, ist daf\u{00FC}r langsamer. Parakeet bleibt Standard, hat den Stern und macht weiter die Meetings."
         ),
         Item(
-            icon: "number",
-            title: "Zahlen",
-            detail: "Auf Deutsch stehen Zahlen vor einer Einheit oder W\u{00E4}hrung als Ziffern da, etwa 20 Euro oder 3,5 Prozent. Kleine Zahlen wie zwei Personen bleiben W\u{00F6}rter."
+            icon: "person.2.wave.2",
+            title: "Meetings aus Audiodateien",
+            detail: "Ein Interview oder ein aufgezeichnetes Telefonat wertest du jetzt wie ein Meeting aus, die Personen getrennt. Unter Meetings mit \u{201E}Audiodatei auswerten\u{201C}, die Datei bleibt unver\u{00E4}ndert."
         ),
         Item(
-            icon: "character.book.closed",
-            title: "W\u{00F6}rterbuch",
-            detail: "Unter Einstellungen, W\u{00F6}rterbuch kopierst du Begriffe und Ersetzungen als Text und f\u{00FC}gst sie anderswo wieder ein. Dazu kommt nur, was noch fehlt."
+            icon: "doc.richtext",
+            title: "Meetings kopieren und sichern",
+            detail: "\u{201E}Transkript kopieren\u{201C} und \u{201E}Alles kopieren\u{201C} f\u{00FC}gen einen Absatz je Person mit fettem Namen ein. Daneben sicherst du das Ergebnis als Markdown-Datei, unverschl\u{00FC}sselt."
+        ),
+        Item(
+            icon: "arrow.triangle.2.circlepath",
+            title: "Parakeet Ultra statt Whisper Small",
+            detail: "Whisper Small gibt es nicht mehr. Wer es genutzt hat, diktiert jetzt mit Parakeet Ultra, genauer und schneller. Whisper Large v3 Turbo bleibt."
+        ),
+        Item(
+            icon: "waveform",
+            title: "Whisper",
+            detail: "Nach einer Denkpause erfindet Whisper am Ende kein \u{201E}Thank you\u{201C} mehr. Kommt ein Diktat ganz klein geschrieben heraus, versucht Blitztext es noch einmal mit Gro\u{00DF}buchstaben."
+        ),
+        Item(
+            icon: "return",
+            title: "Enter",
+            detail: "Auf Wunsch dr\u{00FC}ckt Blitztext nach dem Einf\u{00FC}gen Enter, etwa im Chat oder in der Suche. Du schaltest das je Modus unter Einstellungen, Modi ein."
         ),
         Item(
             icon: "text.cursor",
-            title: "Leerzeichen",
-            detail: "Diktierst du gleich nach einem Diktat weiter, fehlt nach dem Punkt kein Leerzeichen mehr. Blitztext liest das Feld dazu auch am Ende der Aufnahme."
+            title: "Weiterschreiben",
+            detail: "Endet ein Diktat am Ende eines mehrzeiligen Textfelds, setzt Blitztext ein Leerzeichen dahinter. So schreibst du gleich weiter."
         ),
         Item(
-            icon: "lock.shield",
-            title: "Datenschutz",
-            detail: "Wer Blitztext mit den lokalen Daten entfernt, l\u{00F6}scht jetzt auch den Schl\u{00FC}ssel im Schl\u{00FC}sselbund."
+            icon: "doc.on.clipboard",
+            title: "Zwischenablage",
+            detail: "Findet ein Diktat kein Textfeld, bleibt der Text in der Zwischenablage, und Blitztext sagt es dir."
         ),
     ]
 }

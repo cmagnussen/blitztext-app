@@ -35,7 +35,7 @@ struct MeetingView: View {
     @AppStorage("BlitztextMeetingLiveNotes") private var wantsLiveNotes = true
     @State private var copiedChatNote = false
 
-    private enum CopyTarget { case summary, transcript, everything }
+    private enum CopyTarget { case summary, transcript, everything, markdown }
 
     private var meeting: MeetingController { appState.meeting }
 
@@ -233,21 +233,33 @@ struct MeetingView: View {
                     action: { appState.meetingEntry = .start }
                 )
             }
-            HStack(spacing: 8) {
-                Button {
-                    appState.meetingEntry = .start
-                } label: {
-                    Label("Neues Meeting", systemImage: "plus")
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Button {
+                        appState.meetingEntry = .start
+                    } label: {
+                        Label("Neues Meeting", systemImage: "plus")
+                    }
+                    .buttonStyle(.filledAction)
+                    .disabled(meeting.isRecording || meeting.isProcessing)
+                    Button {
+                        appState.openSettings(.meeting)
+                    } label: {
+                        Label("Einstellungen", systemImage: "gearshape")
+                    }
+                    .buttonStyle(.glassAction)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.filledAction)
-                .disabled(meeting.isRecording || meeting.isProcessing)
+                // An existing recording, e.g. an interview, evaluated like a meeting in the room.
+                // A row of its own: as a third capsule the labels above wrap in the popover.
                 Button {
-                    appState.openSettings(.meeting)
+                    NotificationCenter.default.post(name: .chooseMeetingAudioFile, object: nil)
                 } label: {
-                    Label("Einstellungen", systemImage: "gearshape")
+                    Label("Audiodatei auswerten ...", systemImage: "waveform.badge.plus")
                 }
-                .buttonStyle(.glassAction)
-                Spacer(minLength: 0)
+                .buttonStyle(.subtle)
+                .disabled(!meeting.canEvaluateFile)
+                .help(meeting.evaluateFileHelp)
             }
 
             if storedMeetings.isEmpty {
@@ -321,7 +333,7 @@ struct MeetingView: View {
                                     .font(.ui(12.5, .medium))
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
-                                Text(record.status == .done ? summaryLine(record) : "Noch nicht ausgewertet, klicken zum Auswerten")
+                                Text(record.status == .done ? record.overview : "Noch nicht ausgewertet, klicken zum Auswerten")
                                     .font(.ui(11))
                                     .foregroundStyle(.secondary)
                             }
@@ -488,7 +500,7 @@ struct MeetingView: View {
                 } message: {
                     Text("Leer lassen, um wieder Datum und Uhrzeit zu zeigen.")
                 }
-                Text(summaryLine(record))
+                Text(record.overview)
                     .font(.ui(11.5))
                     .foregroundStyle(.secondary)
             }
@@ -496,12 +508,42 @@ struct MeetingView: View {
             // At the top: a long meeting would put them far below the transcript.
             HStack(spacing: 8) {
                 // The bare transcript by person, e.g. to continue in another AI app.
-                copyButton("Transkript kopieren", target: .transcript, text: record.transcriptShareText)
+                copyButton(
+                    "Transkript kopieren", target: .transcript, text: record.transcriptShareText,
+                    html: { MeetingSummaryClipboard.transcriptHTML(title: record.title, parts: transcriptParts(record)) }
+                )
                 if record.summary != nil {
-                    copyButton("Alles kopieren", target: .everything, text: record.shareText)
+                    copyButton(
+                        "Alles kopieren", target: .everything, text: record.shareText,
+                        html: { MeetingSummaryClipboard.everythingHTML(title: record.title, summary: record.summary, parts: transcriptParts(record)) }
+                    )
                 }
+                // A symbol only: a third labelled button does not fit the popover's width.
+                Button {
+                    NotificationCenter.default.post(name: .saveMeetingMarkdown, object: nil, userInfo: [
+                        "markdown": record.markdown,
+                        "notice": record.markdownDocument.unencryptedNotice,
+                        "fileName": MeetingMarkdown.fileName(for: record.title),
+                        "meetingID": record.id,
+                    ])
+                } label: {
+                    // The copy buttons take their height from the "doc.on.doc" symbol; holding
+                    // its space keeps all three capsules equally tall.
+                    ZStack {
+                        Image(systemName: "doc.on.doc").hidden()
+                        Image(systemName: copied == .markdown ? "checkmark" : "square.and.arrow.down")
+                    }
+                }
+                .buttonStyle(.glassAction)
+                .help("Als Markdown-Datei sichern")
+                .accessibilityLabel("Als Markdown-Datei sichern")
+                .accessibilityValue(copied == .markdown ? "Gesichert" : "")
                 Spacer()
             }
+            .onAppear { takeSavedMarkdown(record) }
+            .onChange(of: meeting.savedMarkdownID) { takeSavedMarkdown(record) }
+            // The checkmarks belong to this meeting; "Gesichert" must not show on the next one.
+            .onChange(of: record.id) { copied = nil }
 
             summaryCard(record)
 
@@ -654,10 +696,14 @@ struct MeetingView: View {
         return text
     }
 
-    private func copyButton(_ title: String, target: CopyTarget, text: String) -> some View {
+    /// - Parameter html: Built on click only; a long transcript is not worth rebuilding on
+    ///   every redraw.
+    private func copyButton(_ title: String, target: CopyTarget, text: String, html: (() -> String)? = nil) -> some View {
         Button {
             if target == .summary {
                 MeetingSummaryClipboard.copy(text)
+            } else if let html {
+                MeetingSummaryClipboard.copy(text, html: html())
             } else {
                 appState.copyToClipboard(text)
             }
@@ -671,6 +717,13 @@ struct MeetingView: View {
     }
 
     // MARK: - Helpers
+
+    /// The save panel ran with the popover closed; its checkmark becomes this page's.
+    private func takeSavedMarkdown(_ record: MeetingRecord) {
+        guard meeting.savedMarkdownID == record.id else { return }
+        meeting.savedMarkdownID = nil
+        copied = .markdown
+    }
 
     private func saveName() {
         guard let speaker = renaming, case .showing(let id) = meeting.phase else { return }
@@ -687,25 +740,17 @@ struct MeetingView: View {
         }
     }
 
-    private func summaryLine(_ record: MeetingRecord) -> String {
-        let minutes = Int((record.duration / 60).rounded())
-        let duration = minutes < 1 ? "unter 1 Min." : "\(minutes) Min."
-        let people = record.speakers.count == 1 ? "1 Person" : "\(record.speakers.count) Personen"
-        return "\(duration), \(people)"
+    /// The transcript for rich text copying: names and times as the page shows them.
+    private func transcriptParts(_ record: MeetingRecord) -> [MeetingSummaryClipboard.Part] {
+        record.turns.map { .init(name: record.name(for: $0.speaker), time: Self.clock($0.start), text: $0.text) }
     }
 
     private func color(for speaker: Int) -> Color {
         Self.personColors[(max(speaker, 1) - 1) % Self.personColors.count]
     }
 
-    /// "4:05" or "1:02:05".
+    /// "4:05" or "1:02:05", the same as in the Markdown file.
     static func clock(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let rest = total % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, rest)
-            : String(format: "%d:%02d", minutes, rest)
+        MeetingMarkdown.clock(seconds)
     }
 }

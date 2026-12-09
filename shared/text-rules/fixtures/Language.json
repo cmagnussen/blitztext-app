@@ -1,0 +1,133 @@
+[
+  {
+    "group": "Automatic language on short, mixed and single-language text",
+    "rule": "language",
+    "language": "auto",
+    "cases": [
+      {
+        "input": "",
+        "expected": "de"
+      },
+      {
+        "input": "123",
+        "expected": "de"
+      },
+      {
+        "input": "Bitte prüfe das Ticket nach dem Stand-up.",
+        "expected": "de"
+      },
+      {
+        "input": "Bitte send the final report heute.",
+        "expected": "de"
+      },
+      {
+        "input": "Brief",
+        "expected": "de"
+      },
+      {
+        "input": "Budget update",
+        "expected": "en"
+      },
+      {
+        "input": "Chef",
+        "expected": "de"
+      },
+      {
+        "input": "Danke für das Update, it looks great.",
+        "expected": "de"
+      },
+      {
+        "input": "Das Budget ist schon genehmigt.",
+        "expected": "de"
+      },
+      {
+        "input": "Der Sprint review is tomorrow.",
+        "expected": "de"
+      },
+      {
+        "input": "Don't forget the meeting.",
+        "expected": "en"
+      },
+      {
+        "input": "FYI",
+        "expected": "en"
+      },
+      {
+        "input": "Feedback",
+        "expected": "en"
+      },
+      {
+        "input": "Gift",
+        "expected": "de"
+      },
+      {
+        "input": "Ich bin im Meeting.",
+        "expected": "de"
+      },
+      {
+        "input": "Let us meet tomorrow at the office.",
+        "expected": "en"
+      },
+      {
+        "input": "Meeting",
+        "expected": "en"
+      },
+      {
+        "input": "Need assistance?",
+        "expected": "en"
+      },
+      {
+        "input": "Nous nous voyons demain au bureau.",
+        "expected": "de"
+      },
+      {
+        "input": "OK team",
+        "expected": "de"
+      },
+      {
+        "input": "Please send the updated budget tomorrow.",
+        "expected": "en"
+      },
+      {
+        "input": "Release deadline tomorrow",
+        "expected": "en"
+      },
+      {
+        "input": "Schedule quarterly planning.",
+        "expected": "en"
+      },
+      {
+        "input": "See you later!",
+        "expected": "en"
+      },
+      {
+        "input": "Super",
+        "expected": "de"
+      },
+      {
+        "input": "Today ist das Wetter schön.",
+        "expected": "de"
+      },
+      {
+        "input": "We treffen uns at the office.",
+        "expected": "en"
+      },
+      {
+        "input": "What was that?",
+        "expected": "en"
+      },
+      {
+        "input": "Who was there?",
+        "expected": "en"
+      },
+      {
+        "input": "Wir sehen uns später.",
+        "expected": "de"
+      },
+      {
+        "input": "ok",
+        "expected": "de"
+      }
+    ]
+  }
+]

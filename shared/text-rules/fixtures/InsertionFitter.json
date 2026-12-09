@@ -1,0 +1,418 @@
+[
+  {
+    "after": "",
+    "before": "Text ",
+    "group": "testLeavesSpaceForTypingAtFieldEnd",
+    "rule": "appendSpace",
+    "selection": "",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo "
+      },
+      {
+        "input": "Hallo.",
+        "expected": "Hallo. "
+      },
+      {
+        "input": "Hallo ",
+        "expected": "Hallo "
+      },
+      {
+        "input": "",
+        "expected": ""
+      }
+    ]
+  },
+  {
+    "group": "testDoesNotAddSpaceWithoutAConfirmedFieldEnd",
+    "rule": "appendSpace",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
+  },
+  {
+    "after": ".",
+    "before": "",
+    "group": "testDoesNotAddSpaceWithoutAConfirmedFieldEnd",
+    "rule": "appendSpace",
+    "selection": "",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "",
+    "group": "testDoesNotAddSpaceWithoutAConfirmedFieldEnd",
+    "rule": "appendSpace",
+    "selection": "Word",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Hallo. ",
+    "group": "testSecondDictationAfterTheTrailingSpaceAddsNoSecondSpace",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "und dann los.",
+        "expected": "Und dann los."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Hallo wir ",
+    "group": "testSecondDictationAfterTheTrailingSpaceAddsNoSecondSpace",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Weiter",
+        "expected": "Weiter"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Hallo. ",
+    "group": "testSecondDictationAfterTheTrailingSpaceAddsNoSecondSpace",
+    "rule": "fitAndAppend",
+    "selection": "",
+    "cases": [
+      {
+        "input": "Und dann los.",
+        "expected": "Und dann los. "
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "",
+    "group": "testNoSpaceWhenTheReadShowsNoText",
+    "rule": "appendSpace",
+    "selection": "",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Hallo",
+    "group": "testNoSpaceAfterTextEndingInALineBreak",
+    "rule": "appendSpace",
+    "selection": "",
+    "cases": [
+      {
+        "input": "Gruß,\n",
+        "expected": "Gruß,\n"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Wir starten",
+    "group": "testAddsSpaceBetweenWords",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Und dann los.",
+        "expected": " und dann los."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Fertig.",
+    "group": "testAddsSpaceBetweenWords",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Weiter geht's.",
+        "expected": " Weiter geht's."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Text ",
+    "group": "testAddsSpaceBetweenWords",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "",
+    "group": "testCapitalAndNoSpaceComeFromAStaleRead",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Keine Regel.",
+        "expected": "Keine Regel."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Leider auch keine Regel.",
+    "group": "testCapitalAndNoSpaceComeFromAStaleRead",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Keine Regel.",
+        "expected": " Keine Regel."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "",
+    "group": "testCapitalizesAtSentenceStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "danke dir.",
+        "expected": "Danke dir."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Hallo Anna,\n",
+    "group": "testCapitalizesAtSentenceStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "danke dir.",
+        "expected": "Danke dir."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Gut so! ",
+    "group": "testCapitalizesAtSentenceStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "danke dir.",
+        "expected": "Danke dir."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Ich glaube,",
+    "group": "testKeepsNounsAndPolitePronounsMidSentence",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Montag passt.",
+        "expected": " Montag passt."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Ich hoffe,",
+    "group": "testKeepsNounsAndPolitePronounsMidSentence",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Sie kommen.",
+        "expected": " Sie kommen."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Honestly,",
+    "group": "testKeepsNounsAndPolitePronounsMidSentence",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "I agree.",
+        "expected": " I agree."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Die",
+    "group": "testKeepsNounsAndPolitePronounsMidSentence",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "API läuft.",
+        "expected": " API läuft."
+      }
+    ]
+  },
+  {
+    "after": " morgen früh.",
+    "before": "Ich schicke dir ",
+    "group": "testDropsPeriodWhereTheSentenceGoesOn",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Das Angebot.",
+        "expected": "das Angebot"
+      }
+    ]
+  },
+  {
+    "after": ".",
+    "before": "",
+    "group": "testDropsPeriodWhereTheSentenceGoesOn",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Ich komme.",
+        "expected": "Ich komme"
+      }
+    ]
+  },
+  {
+    "after": " weiter",
+    "before": "",
+    "group": "testDropsPeriodWhereTheSentenceGoesOn",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Siehe Liste usw.",
+        "expected": "Siehe Liste usw."
+      }
+    ]
+  },
+  {
+    "after": "Welt",
+    "before": "",
+    "group": "testAddsSpaceBeforeFollowingWord",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo "
+      }
+    ]
+  },
+  {
+    "after": " Welt",
+    "before": "",
+    "group": "testAddsSpaceBeforeFollowingWord",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
+  },
+  {
+    "after": ")",
+    "before": "(",
+    "group": "testRespectsBracketsQuotesAndDashes",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Siehe oben",
+        "expected": "Siehe oben"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Er sagte „",
+    "group": "testRespectsBracketsQuotesAndDashes",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Zitat",
+        "expected": "Zitat"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Er sagte \"",
+    "group": "testRespectsBracketsQuotesAndDashes",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Zitat",
+        "expected": "Zitat"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "\"Ende\"",
+    "group": "testRespectsBracketsQuotesAndDashes",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Weiter",
+        "expected": " Weiter"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "gut -",
+    "group": "testRespectsBracketsQuotesAndDashes",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Und weiter",
+        "expected": " und weiter"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "E-",
+    "group": "testRespectsBracketsQuotesAndDashes",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Mail",
+        "expected": "Mail"
+      }
+    ]
+  },
+  {
+    "group": "Full Unicode initial capitals",
+    "rule": "fit",
+    "before": "",
+    "after": "",
+    "cases": [
+      {
+        "input": "ßeta",
+        "expected": "SSeta"
+      },
+      {
+        "input": "𐐨abc",
+        "expected": "𐐀abc"
+      }
+    ]
+  }
+]

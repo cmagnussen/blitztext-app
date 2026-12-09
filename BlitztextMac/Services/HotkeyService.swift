@@ -44,9 +44,8 @@ final class HotkeyService {
     private var hotkeyIDs = HotkeyIDs()
 
     var onHotkeyEvent: ((HotkeyEvent) -> Void)?
-    /// Whether a dictation is recording or being processed. Only then does Escape get taken
-    /// from the frontmost app.
-    var isWorkflowRunning: (() -> Bool)?
+    /// Escape is consumed in Blitztext while it controls a dictation or its pending Return.
+    var handlesEscapeInOwnApp: (() -> Bool)?
     /// Escape ended a dictation while its keys were still held: ignore the keys until fn is
     /// let go, so releasing one of three keys does not start a new dictation.
     private var ignoresHeldKeys = false
@@ -79,7 +78,7 @@ final class HotkeyService {
         localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53 else { return event }
             let handled: Bool = MainActor.assumeIsolated {
-                guard let self, self.isWorkflowRunning?() == true else { return false }
+                guard let self, self.handlesEscapeInOwnApp?() == true else { return false }
                 self.handleEscape()
                 return true
             }
@@ -87,8 +86,11 @@ final class HotkeyService {
         }
     }
 
-    /// Installs the global Escape monitor while a dictation records or is processed, and
-    /// removes it afterwards. Outside a dictation the app then receives no key events from
+    /// Whether the passive Escape monitor of a dictation or pending Return is installed.
+    var isDictationKeyMonitorActive: Bool { keyMonitor != nil }
+
+    /// Installs the global Escape monitor during dictation, including a pending Return.
+    /// Outside a dictation the app receives no key events from
     /// other apps at all; only fn/modifier changes and the registered shortcuts reach it.
     func setDictationActive(_ active: Bool) {
         if active {

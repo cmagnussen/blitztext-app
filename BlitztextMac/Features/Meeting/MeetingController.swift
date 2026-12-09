@@ -36,6 +36,10 @@ final class MeetingController {
     private(set) var liveNotes: LiveNotesController?
     /// Something the user should know about the current meeting, e.g. an interrupted recording.
     private(set) var notice: String?
+    /// A Markdown file was just saved for this meeting. The save panel runs while the popover,
+    /// and with it the result page, is closed; the page takes this over as its checkmark and
+    /// clears it, so the checkmark lives exactly as long as the copy buttons' one.
+    var savedMarkdownID: UUID?
     /// The meeting being recorded. It is stored as pending from the start, so a quit or crash
     /// keeps the audio for a later evaluation.
     private(set) var recordingID: UUID?
@@ -80,11 +84,30 @@ final class MeetingController {
         return false
     }
 
-    /// Meetings need Parakeet: its word timings place every word with a person.
+    /// An audio file is being converted for `evaluate(fileAt:)`. It has no stored meeting yet,
+    /// so `process(_:)` (a click on a pending meeting in the list) must not cancel it: the
+    /// file would be gone without a trace, while a cancelled recording stays pending.
+    private var isPreparingFile = false
+
+    /// "Audiodatei auswerten" needs Parakeet and no meeting that is recorded or evaluated:
+    /// `evaluate(fileAt:)` would not start next to one.
+    var canEvaluateFile: Bool {
+        Self.blocker == nil && !isRecording && !isProcessing
+    }
+
+    /// The tooltip of the file buttons, with the reason while they are disabled.
+    var evaluateFileHelp: String {
+        if let blocker = Self.blocker { return blocker }
+        if isRecording || isProcessing { return "Erst m\u{00F6}glich, wenn das laufende Meeting fertig ist." }
+        return "Zum Beispiel ein Interview oder ein aufgezeichnetes Telefonat. Die Datei bleibt unver\u{00E4}ndert."
+    }
+
+    /// Meetings need Parakeet: its word timings place every word with a person. Cohere,
+    /// selectable for dictation, has none in FluidAudio yet, so meetings stay on Parakeet.
     static var blocker: String? {
         ParakeetTranscriber.isInstalled
             ? nil
-            : "F\u{00FC}r Meetings braucht Blitztext Parakeet. Bitte in den Einstellungen unter Modelle laden."
+            : "Meetings laufen immer mit Parakeet, auch wenn du f\u{00FC}r Diktate ein anderes Modell nutzt. Bitte Parakeet in den Einstellungen unter Modelle w\u{00E4}hlen und laden."
     }
 
     /// Recording the Mac's sound needs Core Audio taps.
@@ -254,6 +277,7 @@ final class MeetingController {
         processingTask?.cancel()
         processingTask = nil
         evaluation += 1
+        isPreparingFile = false
         phase = .idle
         store.closeForCleanup()
     }
@@ -278,9 +302,12 @@ final class MeetingController {
         let duration = recorder.currentTime
         recorder.stop()
         if let record = store.meeting(id: id) { stopSystemAudio(for: record) }
+        // `endRecording` lets the live notes go; keep their last state for the Markdown file.
+        let notes = liveNotes?.notes
         endRecording()
         if var record = store.meeting(id: id) {
             record.duration = max(duration, Self.duration(of: record.audioURL) ?? 0)
+            if let notes, !notes.isEmpty { record.liveNotes = notes }
             store.upsert(record)
         }
         return id
@@ -329,9 +356,60 @@ final class MeetingController {
 
     // MARK: - Evaluation
 
+    /// An existing recording, e.g. an interview with several people, evaluated like a meeting
+    /// in the room: transcript by person and summary. The same steps as
+    /// `MacMeetingCheck`, with the stored meetings. The file stays as it is; its WAV copy is
+    /// the meeting's audio and goes after the evaluation like a recording.
+    func evaluate(fileAt url: URL) {
+        guard !isRecording, !isProcessing else { return }
+        // Asked like when a meeting starts: the result or a failure is announced while the
+        // popover is closed, and a first meeting may well be a file.
+        MeetingNotifier.requestPermission()
+        // A notice from an earlier recording does not belong to this file.
+        notice = nil
+        processingTask?.cancel()
+        evaluation += 1
+        let current = evaluation
+        phase = .processing("Datei wird vorbereitet ...")
+        isPreparingFile = true
+
+        processingTask = Task {
+            var converted: URL?
+            defer { if current == evaluation { isPreparingFile = false } }
+            do {
+                let wav = try await Task.detached(priority: .userInitiated) {
+                    try AudioFileConverter.convertToWAV(url)
+                }.value
+                converted = wav.url
+                let record = MeetingRecord(
+                    id: UUID(), createdAt: Date(), title: MeetingRecord.title(forFile: url),
+                    duration: wav.duration, status: .pending
+                )
+                try Task.checkCancellation()
+                try FileManager.default.createDirectory(at: MeetingStore.directoryURL, withIntermediateDirectories: true)
+                try FileManager.default.moveItem(at: wav.url, to: record.audioURL)
+                converted = nil
+                // Like a recording: an unencrypted copy that goes after the evaluation.
+                MeetingStore.excludeFromBackup(record.audioURL)
+                store.upsert(record)
+                guard current == evaluation else { return }
+                isPreparingFile = false
+                process(record.id)
+            } catch {
+                if let converted { try? FileManager.default.removeItem(at: converted) }
+                guard current == evaluation, !(error is CancellationError) else { return }
+                // `AudioFileConverter` says what is wrong in a sentence, as on the audio file page.
+                let message = error.localizedDescription
+                phase = .failed(message, meetingID: nil)
+                // Like a failed evaluation: the menu bar says so when the popover is closed.
+                onEvaluationEnd?(.failure(MeetingEvaluationFailure(message: message)))
+            }
+        }
+    }
+
     /// Runs (or retries) transcription, speaker detection and the summary for a stored meeting.
     func process(_ meetingID: UUID) {
-        guard var record = store.meeting(id: meetingID), record.id != recordingID else { return }
+        guard !isPreparingFile, var record = store.meeting(id: meetingID), record.id != recordingID else { return }
         let settings = settingsProvider()
         processingTask?.cancel()
         evaluation += 1

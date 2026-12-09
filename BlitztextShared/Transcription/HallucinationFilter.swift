@@ -50,6 +50,16 @@ enum HallucinationFilter {
         "swr", "wdr", "zdf", "ard",
     ]
 
+    /// What Whisper writes on a window of silence at the end of a dictation, in whatever
+    /// language it detects there ("Продолжение следует..." is "to be continued"). Only dropped
+    /// at the end of a transcript and only over a stretch without a word, see
+    /// `isInventedSegment`.
+    static let silencePhrases: Set<String> = [
+        "продолжение следует", "to be continued", "fortsetzung folgt",
+        "i think", "voilà", "e aí", "merci", "grazie", "gracias", "obrigado", "obrigada",
+        "dank je", "takk", "thank you so much", "thank you very much for watching",
+    ]
+
     /// Shorter than this, the longest run of speech is no word: a quick "Ja." is one run of
     /// about 0.2 s, a click, a chair or a mic bump gives one or two 30 ms frames.
     static let minimumVoicedSeconds = 0.15
@@ -79,6 +89,19 @@ enum HallucinationFilter {
         guard !key.isEmpty else { return false }
         if credits.contains(key) { return true }
         return longestVoicedRun < doubtfulBelowSeconds && doubtfulPhrases.contains(key)
+    }
+
+    /// True for a Whisper segment at the end of a transcript that holds no word of the
+    /// recording: no run of speech of `minimumVoicedSeconds` under it, and its text is a credit,
+    /// a doubtful or silence phrase, or punctuation alone. Anything else stays, even over
+    /// silence: timestamps can be off, and a dropped sentence is worse than a kept phrase.
+    static func isInventedSegment(_ text: String, voicedSeconds: Double) -> Bool {
+        guard voicedSeconds < minimumVoicedSeconds else { return false }
+        let key = phraseKey(text)
+        if normalized(text).isEmpty {
+            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        return credits.contains(key) || doubtfulPhrases.contains(key) || silencePhrases.contains(key)
     }
 
     /// What Whisper's text leaves for a dictation. Nil on hardly any speech when the text is

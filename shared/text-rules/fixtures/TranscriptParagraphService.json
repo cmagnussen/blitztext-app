@@ -1,0 +1,118 @@
+[
+  {
+    "group": "testBreaksAfterFourSubstantialSentences",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche. Danach planen wir die nächsten Schritte.",
+        "expected": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche.\n\nDanach planen wir die nächsten Schritte."
+      },
+      {
+        "input": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche.",
+        "expected": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche."
+      }
+    ]
+  },
+  {
+    "group": "testInterjectionsDoNotCount",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Ja. OK. Nein. Gut. Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche. Danach planen wir die nächsten Schritte.",
+        "expected": "Ja. OK. Nein. Gut. Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche.\n\nDanach planen wir die nächsten Schritte."
+      }
+    ]
+  },
+  {
+    "group": "testWordCapEndsAtSentenceBoundaryOnly",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort. Danach folgt mehr Text.",
+        "expected": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort.\n\nDanach folgt mehr Text."
+      },
+      {
+        "input": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort.",
+        "expected": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort."
+      }
+    ]
+  },
+  {
+    "group": "testLeavesShortAndEmptyTextAlone",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Hallo 👋, das ist ein Test!",
+        "expected": "Hallo 👋, das ist ein Test!"
+      }
+    ]
+  },
+  {
+    "group": "testLeavesShortAndEmptyTextAlone",
+    "language": "",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "",
+        "expected": ""
+      },
+      {
+        "input": "   \n",
+        "expected": "   \n"
+      }
+    ]
+  },
+  {
+    "group": "testKeepsExistingParagraphsAndIsIdempotent",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen.\r\n \r\nWir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche. Danach planen wir die nächsten Schritte.",
+        "expected": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen.\r\n \r\nWir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche. Danach planen wir die nächsten Schritte."
+      },
+      {
+        "input": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche.\n\nDanach planen wir die nächsten Schritte.",
+        "expected": "Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Die Antwort erwarten wir nächste Woche.\n\nDanach planen wir die nächsten Schritte."
+      }
+    ]
+  },
+  {
+    "group": "testGermanAbbreviation",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Dr. Müller schreibt heute einen Brief. Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter. Danach planen wir die nächsten Schritte.",
+        "expected": "Dr. Müller schreibt heute einen Brief. Heute schreiben wir einen Brief. Dieser Brief enthält wichtige Informationen. Wir schicken ihn morgen weiter.\n\nDanach planen wir die nächsten Schritte."
+      }
+    ]
+  },
+  {
+    "group": "German abbreviations within a sentence",
+    "rule": "paragraphs",
+    "cases": [
+      {
+        "input": "Ich bespreche das mit Hr. Müller vor dem Termin. Danach prüfen wir die Zahlen. Anschließend stimmen wir das ab. Zum Schluss schicken wir die Mail.",
+        "expected": "Ich bespreche das mit Hr. Müller vor dem Termin. Danach prüfen wir die Zahlen. Anschließend stimmen wir das ab. Zum Schluss schicken wir die Mail."
+      },
+      {
+        "input": "Wir stimmen uns am Mo. Vormittag im Büro ab. Danach klären wir die Termine. Anschließend stimmen wir das ab. Zum Schluss schicken wir die Mail.",
+        "expected": "Wir stimmen uns am Mo. Vormittag im Büro ab. Danach klären wir die Termine. Anschließend stimmen wir das ab. Zum Schluss schicken wir die Mail."
+      },
+      {
+        "input": "Wir beziehen uns auf Abs. 3 des aktuellen Vertrags. Danach prüfen wir die Zahlen. Anschließend stimmen wir das ab. Zum Schluss schicken wir die Mail.",
+        "expected": "Wir beziehen uns auf Abs. 3 des aktuellen Vertrags. Danach prüfen wir die Zahlen. Anschließend stimmen wir das ab. Zum Schluss schicken wir die Mail."
+      }
+    ]
+  },
+  {
+    "rule": "paragraphs",
+    "group": "German abbreviation before a lowercase adjective",
+    "language": "de",
+    "cases": [
+      {
+        "input": "Wir haben viel zu tun. Der Plan ist klar. Wir sind dafür bereit. Wir klären das ggf. nächste Woche mit dem Team. Danach besprechen wir die Kosten.",
+        "expected": "Wir haben viel zu tun. Der Plan ist klar. Wir sind dafür bereit. Wir klären das ggf. nächste Woche mit dem Team.\n\nDanach besprechen wir die Kosten."
+      }
+    ]
+  }
+]

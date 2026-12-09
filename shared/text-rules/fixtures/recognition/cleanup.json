@@ -1,0 +1,118 @@
+[
+  {
+    "rule": "isCredit",
+    "input": "Untertitel im Auftrag des ZDF, 2021",
+    "flag": true
+  },
+  {
+    "rule": "isCredit",
+    "input": "Untertitel der Amara.org-Community",
+    "flag": true
+  },
+  {
+    "rule": "isCredit",
+    "input": "Thanks for watching!",
+    "flag": true
+  },
+  {
+    "rule": "isCredit",
+    "input": "Vielen Dank.",
+    "flag": false
+  },
+  {
+    "rule": "isCredit",
+    "input": "1234",
+    "flag": false
+  },
+  {
+    "rule": "isInvented",
+    "input": "Thank you.",
+    "voicedSeconds": 0.2,
+    "flag": true
+  },
+  {
+    "rule": "isInvented",
+    "input": "Vielen Dank.",
+    "voicedSeconds": 0.25,
+    "flag": true
+  },
+  {
+    "rule": "isInvented",
+    "input": "Vielen Dank.",
+    "voicedSeconds": 0.9,
+    "flag": false
+  },
+  {
+    "rule": "isInvented",
+    "input": "Danke, bis morgen",
+    "voicedSeconds": 0.2,
+    "flag": false
+  },
+  {
+    "rule": "isInvented",
+    "input": "Untertitel im Auftrag des ZDF, 2021",
+    "voicedSeconds": 5.0,
+    "flag": true
+  },
+  {
+    "rule": "isInvented",
+    "input": "",
+    "voicedSeconds": 0.0,
+    "flag": false
+  },
+  {
+    "rule": "whisperText",
+    "input": "Thank you.",
+    "voicedSeconds": 0.2,
+    "expected": null
+  },
+  {
+    "rule": "whisperText",
+    "input": "Untertitel im Auftrag des ZDF, 2021",
+    "voicedSeconds": 0.2,
+    "expected": null
+  },
+  {
+    "rule": "whisperText",
+    "input": "Untertitel im Auftrag des ZDF, 2021",
+    "voicedSeconds": 5.0,
+    "expected": ""
+  },
+  {
+    "rule": "whisperText",
+    "input": "Vielen Dank.",
+    "voicedSeconds": 0.9,
+    "expected": "Vielen Dank."
+  },
+  {
+    "rule": "whisperText",
+    "input": "Bis morgen.",
+    "voicedSeconds": 0.2,
+    "expected": "Bis morgen."
+  },
+  {
+    "rule": "removingTrailingCredits",
+    "input": "Wir sehen uns morgen. Untertitel im Auftrag des ZDF, 2021.",
+    "expected": "Wir sehen uns morgen."
+  },
+  {
+    "rule": "removingTrailingCredits",
+    "input": "Bis morgen! Untertitel der Amara.org-Community",
+    "expected": "Bis morgen!"
+  },
+  {
+    "rule": "removingTrailingCredits",
+    "input": "Danke fürs Zuschauen!",
+    "expected": ""
+  },
+  {
+    "rule": "removingTrailingCredits",
+    "input": "Die Untertitel im Auftrag des ZDF sind gut.",
+    "expected": "Die Untertitel im Auftrag des ZDF sind gut."
+  },
+  {
+    "rule": "removingTrailingCredits",
+    "input": "Bis morgen. Untertitel im Auftrag des ZDF.\r\n2021",
+    "expected": "Bis morgen."
+  }
+]

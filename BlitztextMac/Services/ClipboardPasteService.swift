@@ -13,12 +13,19 @@ private func uptime() -> TimeInterval {
 /// Approach: copy every item and type off the clipboard, then put the transcript there as a
 /// promise instead of as data. The pasteboard asks Blitztext for the text the moment an app
 /// actually reads it, and that request is the signal that the paste landed. The old clipboard
-/// goes back once reads have been quiet for a moment, or after a timeout if nothing reads.
+/// goes back once reads have been quiet for a moment. If nothing reads within the timeout, the
+/// paste went nowhere (no text field had focus, or macOS dropped the shortcut): the transcript
+/// then stays on the clipboard and the caller is told, so the dictation is not lost.
 /// If anything else writes to the clipboard in the meantime, the newer content stays.
 /// `ClipboardRestoreTracker` makes the timing decisions; this class does the AppKit work.
 @MainActor
 final class ClipboardPasteService {
     static let shared = ClipboardPasteService()
+
+    enum Delivery {
+        case read
+        case writtenAsPlainText
+    }
 
     /// Public markers from nspasteboard.org: clipboard history tools skip items carrying them.
     static let historyMarkers: [NSPasteboard.PasteboardType] = [
@@ -29,10 +36,13 @@ final class ClipboardPasteService {
 
     private struct PendingPaste {
         let id: Int
-        let snapshot: ClipboardSnapshot
+        let text: String
+        let snapshot: ClipboardSnapshot?
         /// Kept alive here because the pasteboard item does not promise to retain it.
         let provider: TranscriptDataProvider?
         var tracker: ClipboardRestoreTracker
+        let whenDelivered: (@MainActor (Delivery) -> Void)?
+        let whenNotRead: (@MainActor () -> Void)?
     }
 
     private let pasteboard: NSPasteboard
@@ -46,16 +56,28 @@ final class ClipboardPasteService {
         self.timings = timings
     }
 
-    /// Puts `text` on the clipboard, runs `sendPasteShortcut` and restores the previous
-    /// clipboard afterwards.
-    func paste(_ text: String, sendPasteShortcut: () -> Void) {
+    /// Puts `text` on the clipboard, runs `sendPasteShortcut` and settles the clipboard afterwards.
+    /// - Parameter whenDelivered: Distinguishes when the pasteboard requests the promised
+    ///   transcript from an unobserved, plain text write. The reader's process is unknown.
+    /// - Parameter whenNotRead: Called when nothing read the transcript within the no-read
+    ///   timeout. The transcript then stays on the clipboard instead of the previous content.
+    ///   Not called when the wait ends early (a new paste, quitting), when the clipboard
+    ///   changed meanwhile, or when no read could be observed at all.
+    func paste(
+        _ text: String,
+        sendPasteShortcut: () -> Void,
+        restorePrevious: Bool = true,
+        whenDelivered: (@MainActor (Delivery) -> Void)? = nil,
+        whenNotRead: (@MainActor () -> Void)? = nil
+    ) {
         // The snapshot below must hold the user's content, not an earlier transcript.
         settle(trigger: "new paste")
 
-        guard let snapshot = readableSnapshot() else {
+        let snapshot = restorePrevious ? readableSnapshot() : nil
+        if restorePrevious && snapshot == nil {
             pasteLogger.notice("Could not read the previous clipboard; the transcript stays on it")
             pasteboard.clearContents()
-            pasteboard.setString(text, forType: .string)
+            if pasteboard.setString(text, forType: .string) { whenDelivered?(.writtenAsPlainText) }
             sendPasteShortcut()
             return
         }
@@ -74,23 +96,27 @@ final class ClipboardPasteService {
         let promised = item.setDataProvider(provider, forTypes: [.string])
         let lazyWriteWorked = promised && pasteboard.writeObjects([item])
         if !lazyWriteWorked {
-            // Without the promise there is no read signal; the no-read timeout restores.
+            // Without the promise there is no read signal; the no-read timeout restores as
+            // before, since a missing read says nothing here.
             pasteLogger.error("Could not offer the transcript lazily; pasting plain text")
             pasteboard.clearContents()
-            pasteboard.setString(text, forType: .string)
+            if pasteboard.setString(text, forType: .string) { whenDelivered?(.writtenAsPlainText) }
         }
 
         pending = PendingPaste(
             id: id,
+            text: text,
             snapshot: snapshot,
             provider: lazyWriteWorked ? provider : nil,
             tracker: ClipboardRestoreTracker(
                 pastedAt: uptime(),
                 ownChangeCount: pasteboard.changeCount,
                 timings: timings
-            )
+            ),
+            whenDelivered: whenDelivered,
+            whenNotRead: whenNotRead
         )
-        pasteLogger.debug("Transcript on the clipboard; saved \(snapshot.items.count) previous items")
+        pasteLogger.debug("Transcript on the clipboard; saved \(snapshot?.items.count ?? 0) previous items")
 
         sendPasteShortcut()
         evaluatePending()
@@ -123,6 +149,7 @@ final class ClipboardPasteService {
         guard var current = pending, current.id == id else { return }
         current.tracker.recordRead(at: readAt)
         pending = current
+        current.whenDelivered?(.read)
         let delay = Int((readAt - current.tracker.pastedAt) * 1000)
         pasteLogger.debug("Transcript read \(delay) ms after the paste shortcut")
         evaluatePending()
@@ -151,8 +178,15 @@ final class ClipboardPasteService {
         guard let current = pending else { return }
         checkTask?.cancel()
         checkTask = nil
-        let decision = current.tracker.settledDecision(changeCount: pasteboard.changeCount)
-        finish(current, decision: decision, trigger: trigger)
+        // A wait that is already over ends as the timing rules say, even when a busy main
+        // thread let the new paste or the quit come before the timer.
+        let due = current.tracker.decision(at: uptime(), changeCount: pasteboard.changeCount)
+        if case .wait = due {
+            let decision = current.tracker.settledDecision(changeCount: pasteboard.changeCount)
+            finish(current, decision: decision, trigger: trigger)
+        } else {
+            finish(current, decision: due, trigger: nil)
+        }
     }
 
     /// `trigger` is nil when the timing rules ended the wait, otherwise why it ended early.
@@ -166,7 +200,27 @@ final class ClipboardPasteService {
             return
         }
 
-        if !paste.snapshot.restore(to: pasteboard) {
+        guard let snapshot = paste.snapshot else {
+            // Even when keeping the transcript, turn the promise into ordinary
+            // text before releasing the provider (including on quit).
+            if paste.provider != nil {
+                pasteboard.clearContents()
+                if !pasteboard.setString(paste.text, forType: .string) {
+                    pasteLogger.error("Could not keep the transcript on the clipboard")
+                }
+            }
+            return
+        }
+
+        // The timeout ended the wait without a single read, while a read could have been
+        // seen: the paste went nowhere. Restoring would take the dictation off the clipboard
+        // as well, so it stays there as text the user can paste.
+        if trigger == nil, tracker.firstReadAt == nil, paste.provider != nil {
+            keepTranscript(of: paste, restoring: snapshot, elapsed: elapsed)
+            return
+        }
+
+        if !snapshot.restore(to: pasteboard) {
             pasteLogger.error("Could not write the previous clipboard back")
             return
         }
@@ -181,9 +235,40 @@ final class ClipboardPasteService {
                 "Restored the previous clipboard after \(elapsed) ms before anything read the transcript (\(trigger, privacy: .public))"
             )
         } else {
+            // Only without the promise, where a read cannot be seen.
             pasteLogger.notice(
-                "Nothing read the transcript within \(tracker.timings.noReadTimeout, format: .fixed(precision: 1)) s; restored the previous clipboard anyway"
+                "No read signal without the promise; restored the previous clipboard after \(tracker.timings.noReadTimeout, format: .fixed(precision: 1)) s"
             )
+        }
+    }
+
+    /// Replaces the promise with the text itself: the provider goes with the pending paste,
+    /// and a promise nobody keeps would paste nothing later. Same limits as the promise: this
+    /// Mac only, with the history markers; a manual Cmd+V pastes it all the same.
+    private func keepTranscript(of paste: PendingPaste, restoring snapshot: ClipboardSnapshot, elapsed: Int) {
+        let cleared = pasteboard.prepareForNewContents(with: .currentHostOnly)
+        let item = NSPasteboardItem()
+        for marker in Self.historyMarkers {
+            item.setData(Data(), forType: marker)
+        }
+        item.setString(paste.text, forType: .string)
+        guard pasteboard.writeObjects([item]) else {
+            // Another app may have written in between; its content wins.
+            guard pasteboard.changeCount == cleared else {
+                pasteLogger.info("Clipboard changed while keeping the transcript; keeping the newer content")
+                return
+            }
+            pasteLogger.error("Nothing read the transcript and it could not be kept; restoring the previous clipboard")
+            snapshot.restore(to: pasteboard)
+            return
+        }
+        pasteLogger.notice(
+            "Nothing read the transcript within \(paste.tracker.timings.noReadTimeout, format: .fixed(precision: 1)) s; it stays on the clipboard (\(elapsed) ms)"
+        )
+        // Later, not from inside `paste` or `settleNow`: a caller that pastes again from the
+        // callback must not run into the paste that is just being set up.
+        if let whenNotRead = paste.whenNotRead {
+            Task { @MainActor in whenNotRead() }
         }
     }
 }
@@ -204,8 +289,9 @@ struct ClipboardRestoreTimings: Equatable {
     /// Quiet time after the last read. Repeated reads of one paste arrive within tens of
     /// milliseconds; half a second leaves an order of magnitude of headroom.
     var quietPeriod: TimeInterval = 0.5
-    /// Without any read the paste most likely went nowhere (no text field had focus). Five
-    /// seconds also leaves room for a target that is busy for a moment.
+    /// Without any read the paste most likely went nowhere (no text field had focus, or macOS
+    /// dropped the shortcut); the transcript then stays on the clipboard. Five seconds also
+    /// leaves room for a target that is busy for a moment.
     var noReadTimeout: TimeInterval = 5
     /// Hard upper bound, so a reader that never stops cannot hold the clipboard forever.
     var maximumWait: TimeInterval = 15

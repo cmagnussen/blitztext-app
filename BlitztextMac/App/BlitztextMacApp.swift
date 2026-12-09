@@ -102,6 +102,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Builds up to 1.18 made the chosen microphone the macOS input while dictating; a
         // crash then left it switched. This build records from it directly and never switches.
         MicrophoneSelection.undoSwitchLeftByEarlierBuild()
+        // The 2B download of a 1.20 preview (about 4.3 GB); never in the tool runs above.
+        Task.detached(priority: .utility) { CohereTranscriber.removeWithdrawnDownloads() }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
         if let button = statusItem.button {
@@ -125,9 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         appState.hotkeyService.onHotkeyEvent = { [weak self] event in
             self?.handleHotkeyEvent(event)
         }
-        appState.hotkeyService.isWorkflowRunning = { [weak self] in
-            guard let active = self?.appState.activeWorkflow, case .running = active.phase else { return false }
-            return true
+        appState.hotkeyService.handlesEscapeInOwnApp = { [weak self] in
+            self?.appState.handlesEscapeInPopover == true
         }
         appState.onMenuBarStatusChange = { [weak self] status in
             self?.menuBarStatusController.update(to: status)
@@ -177,6 +178,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             name: .chooseAudioFile,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(chooseMeetingAudioFile),
+            name: .chooseMeetingAudioFile,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(saveMeetingMarkdown(_:)),
+            name: .saveMeetingMarkdown,
+            object: nil
+        )
 
         didFinishLaunching = true
         DispatchQueue.main.async { [weak self] in
@@ -198,6 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         appState.meeting.finishBeforeQuit()
         appState.restoreAudioOutput()
         // Quitting right after a dictation still gives the previous clipboard back.
+        appState.cancelPendingReturn()
         ClipboardPasteService.shared.settleNow()
     }
 
@@ -252,6 +266,79 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
+    /// A recording with several people, evaluated as a meeting. Like `chooseAudioFile`; after
+    /// "Auswerten" the popover opens on the evaluation, after a cancel where it was.
+    @objc private func chooseMeetingAudioFile() {
+        // The buttons are disabled while a meeting runs; should a click still get here, it
+        // shows that meeting instead of a panel whose file would be ignored.
+        guard appState.meeting.canEvaluateFile else {
+            appState.meetingEntry = .start
+            appState.page = .meeting
+            showPopover()
+            return
+        }
+        // Closing the popover shows the main page next time (`popoverDidClose`).
+        let origin = appState.page
+        popover.performClose(nil)
+        appState.isPopoverShown = false
+        NSApp.activate(ignoringOtherApps: true)
+
+        let panel = NSOpenPanel()
+        panel.title = "Aufnahme als Meeting auswerten"
+        panel.message = "Aufnahme mit mehreren Personen w\u{00E4}hlen, zum Beispiel ein Interview"
+        panel.prompt = "Auswerten"
+        panel.allowedContentTypes = [.audio]
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            appState.meeting.evaluate(fileAt: url)
+            // Like the meeting pill (`AppState.openMeeting`): the running evaluation, not the list.
+            appState.meetingEntry = .start
+            appState.page = .meeting
+        } else {
+            appState.page = origin
+        }
+        showPopover()
+    }
+
+    /// The meeting result as a Markdown file. As with an audio file, the transient popover would
+    /// close under the panel anyway; it opens again on the meeting page afterwards, since
+    /// closing it showed the main page.
+    @objc private func saveMeetingMarkdown(_ notification: Notification) {
+        guard let markdown = notification.userInfo?["markdown"] as? String,
+              let fileName = notification.userInfo?["fileName"] as? String,
+              let meetingID = notification.userInfo?["meetingID"] as? UUID else { return }
+        popover.performClose(nil)
+        appState.isPopoverShown = false
+        NSApp.activate(ignoringOtherApps: true)
+
+        let panel = NSSavePanel()
+        panel.title = "Meeting als Markdown sichern"
+        panel.prompt = "Sichern"
+        // The saved file is plain text, unlike the sealed meeting store.
+        panel.message = notification.userInfo?["notice"] as? String ?? "Die Datei ist nicht verschl\u{00FC}sselt."
+        panel.nameFieldStringValue = fileName
+        // No start folder: the panel opens where the last file went, e.g. a notes vault.
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.canCreateDirectories = true
+        defer {
+            appState.page = .meeting
+            showPopover()
+        }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        do {
+            try markdown.write(to: url, atomically: true, encoding: .utf8)
+            appState.meeting.savedMarkdownID = meetingID
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Die Datei lie\u{00DF} sich nicht sichern."
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
     private func transcribeAudioFile(_ url: URL) {
         appState.audioFile.transcribe(url, appState: appState)
         appState.page = .audioFile
@@ -271,8 +358,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         showPopover()
     }
 
+    private var isClosingPopoverForPaste = false
+
     @objc private func handleDismissPopover() {
         appState.isPopoverShown = false
+        guard popover.isShown else { return }
+        isClosingPopoverForPaste = appState.allowsReturnForActiveWorkflow
         popover.performClose(nil)
     }
 
@@ -297,7 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 )
             }
             shortcutModes[shortcut] = mode
-            handleHotkeyDown(mode)
+            handleHotkeyDown(mode, shortcut: shortcut)
         case .up(let shortcut):
             handleHotkeyUp(shortcutModes[shortcut] ?? shortcut)
         case .escape:
@@ -310,12 +401,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             case .cancel:
                 appState.resetCurrentWorkflow()
             case .start, .ignore:
-                break
+                appState.cancelPendingReturn()
             }
         }
     }
 
-    private func handleHotkeyDown(_ type: WorkflowType) {
+    private func handleHotkeyDown(_ type: WorkflowType, shortcut: WorkflowType) {
         // While a dictation runs, a shortcut never starts another one: in toggle mode it
         // finishes the recording, in hold mode the running dictation finishes first. Do this
         // before checking the requested mode: it may not be configured.
@@ -350,16 +441,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         switch mode {
         case .hold:
             // Hold mode: start recording on key down
-            appState.startWorkflow(type, source: .hotkeyBackground)
+            appState.startWorkflow(type, source: .hotkeyBackground, shortcut: shortcut)
 
         case .toggle:
             if appState.appSettings.showsRecordingIndicator {
                 // The pill shows the recording, so the menu stays closed and the text goes
                 // back to the app in use. Pressing again, Escape or a click on the pill stops.
-                appState.startWorkflow(type, source: .hotkeyBackground)
+                appState.startWorkflow(type, source: .hotkeyBackground, shortcut: shortcut)
             } else {
                 appState.prepareForPopoverPresentation()
-                appState.startWorkflow(type, source: .manual)
+                appState.startWorkflow(type, source: .manual, shortcut: shortcut)
                 showPopover()
             }
         }
@@ -412,6 +503,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     nonisolated func popoverDidClose(_ notification: Notification) {
         Task { @MainActor in
             appState.isPopoverShown = false
+            if isClosingPopoverForPaste {
+                isClosingPopoverForPaste = false
+                appState.page = .main
+                return
+            }
             switch appState.currentPhase {
             case .done, .error:
                 appState.resetCurrentWorkflow()
@@ -1050,6 +1146,8 @@ enum MacSnapshots {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // As on a set-up Mac: the unsigned snapshot binary has no Accessibility grant.
         appState.accessibilityPermissionGranted = true
+        // The default model, whatever the installed app has chosen (tool runs never save).
+        appState.appSettings.selectedLocalTranscriptionModelName = ParakeetTranscriber.modelName
         // A dictation whose transcription failed, as the menu offers it again.
         appState.unfinishedRecordings = [UnfinishedRecordings.Item(
             url: FileManager.default.temporaryDirectory.appendingPathComponent("snapshot.sealed"),
@@ -1083,6 +1181,11 @@ enum MacSnapshots {
             appState.page = .main
             capture(MenuBarView(appState: appState), appearance: appearance, to: folder.appendingPathComponent("\(mode)-main-crowded.png"))
             appState.unfinishedRecordings = unfinished
+            // The speech model list open, with bars and the star.
+            SpeechModelMenu.debugStartsOpen = true
+            appState.page = .main
+            capture(MenuBarView(appState: appState), appearance: appearance, to: folder.appendingPathComponent("\(mode)-main-models.png"))
+            SpeechModelMenu.debugStartsOpen = false
             // The setup assistant as on a Mac that has nothing set up yet.
             SetupAssistantView.debugShowsFreshMac = true
             appState.page = .onboarding
