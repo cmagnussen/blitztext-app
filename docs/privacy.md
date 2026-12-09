@@ -6,7 +6,7 @@ This page covers the Mac app and, further down, the [iPhone app](#iphone-app). B
 
 ## What Stays On Your Mac
 
-- **Audio:** recorded and transcribed on your Mac with a local model (Parakeet or Whisper). Temporary recordings are deleted after each workflow. A dictation whose transcription failed stays on your Mac for up to 24 hours, encrypted with a key kept in the macOS Keychain, so it can be transcribed again from the menu; then it is deleted.
+- **Audio:** recorded and transcribed on your Mac with a local model (Parakeet, Cohere Transcribe or Whisper; meetings always use Parakeet). Temporary recordings are deleted after each workflow. A dictation whose transcription failed stays on your Mac for up to 24 hours, encrypted with a key kept in the macOS Keychain, so it can be transcribed again from the menu; then it is deleted.
 - **Writing modes with Apple Intelligence:** run on your Mac.
 - **Settings, dictionary, prompts:** local app storage.
 - **History (optional):** encrypted on your Mac with a key kept in the macOS Keychain, kept as long as you choose (off, 24 hours, 7 days).
@@ -24,7 +24,7 @@ This page covers the Mac app and, further down, the [iPhone app](#iphone-app). B
 
 ## Clipboard
 
-To paste, Blitztext puts the text on the clipboard and restores your previous clipboard afterwards. Clipboard managers may still see the text while it is there.
+To paste, Blitztext puts the text on the clipboard and restores your previous clipboard afterwards. If no app reads the text within 5 seconds (for example because no text field has focus), the text stays on the clipboard instead, so the dictation is not lost, and Blitztext tells you so. Clipboard managers may still see the text while it is there.
 
 The copy buttons on a meeting put the text on the clipboard, as plain text and as formatted text; Blitztext does not restore the previous clipboard there.
 
