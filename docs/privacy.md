@@ -6,13 +6,13 @@ This page covers the Mac app and, further down, the [iPhone app](#iphone-app). B
 
 ## What Stays On Your Mac
 
-- **Audio:** recorded and transcribed on your Mac with a local model (Parakeet or Whisper). Temporary recordings are deleted after each workflow. A dictation whose transcription failed stays on your Mac for up to 24 hours, encrypted with a key kept in the macOS Keychain, so it can be transcribed again from the menu; then it is deleted.
+- **Audio:** recorded and transcribed on your Mac with a local model (Parakeet, Cohere Transcribe or Whisper; meetings always use Parakeet). Temporary recordings are deleted after each workflow. A dictation whose transcription failed stays on your Mac for up to 24 hours, encrypted with a key kept in the macOS Keychain, so it can be transcribed again from the menu; then it is deleted.
 - **Writing modes with Apple Intelligence:** run on your Mac.
 - **Settings, dictionary, prompts:** local app storage.
 - **History (optional):** encrypted on your Mac with a key kept in the macOS Keychain, kept as long as you choose (off, 24 hours, 7 days).
 - **API keys** for an optional model provider: in the macOS Keychain.
 - **Text around the cursor:** when a dictation starts and when it ends, Blitztext reads the focused text field through the Accessibility API to fit spaces and capitals. Password fields are never read. The text stays on your Mac, unless you turn on "KI-Modi sehen den Text am Cursor" (see below).
-- **Meetings:** the microphone and, for online meetings, the sound your Mac plays are recorded and transcribed on your Mac; speaker detection runs there too. The audio is deleted after the evaluation; a meeting that was never evaluated keeps its audio for 30 days, then it is deleted too. The recordings are excluded from Time Machine. Transcript and summary are stored encrypted on your Mac and stay in your backups, so a restored Mac keeps its meetings. Live notes and the summary use only the local language model, Apple Intelligence or a model server running on this Mac ("Eigene Adresse" pointing at localhost), never a provider on the internet, whatever is set for the writing modes. Note that an address on localhost can also be a tunnel to another computer (an SSH port forward, for example); then the text goes where you set that tunnel up to go.
+- **Meetings:** the microphone and, for online meetings, the sound your Mac plays are recorded and transcribed on your Mac; speaker detection runs there too. The audio is deleted after the evaluation; a meeting that was never evaluated keeps its audio for 30 days, then it is deleted too. The recordings are excluded from Time Machine. Transcript, summary and live notes are stored encrypted on your Mac and stay in your backups, so a restored Mac keeps its meetings. "Audiodatei auswerten" evaluates an audio file you choose the same way: the file itself is only read, and its converted copy is treated like a recording (excluded from Time Machine, deleted after the evaluation, otherwise after 30 days). The save button on a meeting result writes it as a Markdown file to a folder you pick. That file is not encrypted, Blitztext does not delete it, and it goes wherever that folder goes (backups, a sync service); the save panel says so. Live notes and the summary use only the local language model, Apple Intelligence or a model server running on this Mac ("Eigene Adresse" pointing at localhost), never a provider on the internet, whatever is set for the writing modes. Note that an address on localhost can also be a tunnel to another computer (an SSH port forward, for example); then the text goes where you set that tunnel up to go.
 - **Browser address:** only if you added a website to "Modus je App", Blitztext reads the address of the frontmost browser tab when you press the Blitztext shortcut, to pick the mode. It stays on your Mac.
 
 ## When Data Leaves Your Mac
@@ -24,7 +24,9 @@ This page covers the Mac app and, further down, the [iPhone app](#iphone-app). B
 
 ## Clipboard
 
-To paste, Blitztext puts the text on the clipboard and restores your previous clipboard afterwards. Clipboard managers may still see the text while it is there.
+To paste, Blitztext puts the text on the clipboard and restores your previous clipboard afterwards. If no app reads the text within 5 seconds (for example because no text field has focus), the text stays on the clipboard instead, so the dictation is not lost, and Blitztext tells you so. Clipboard managers may still see the text while it is there.
+
+The copy buttons on a meeting put the text on the clipboard, as plain text and as formatted text; Blitztext does not restore the previous clipboard there.
 
 ## Sensitive Content
 
