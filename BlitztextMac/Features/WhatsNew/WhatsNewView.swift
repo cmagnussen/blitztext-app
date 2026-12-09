@@ -4,7 +4,7 @@ import SwiftUI
 /// or right after the first dictation for people who only use the shortcuts.
 enum WhatsNew {
     /// Bump together with the items when a release deserves a note.
-    static let version = "1.20"
+    static let version = "1.20.1"
 
     struct Item: Identifiable {
         let icon: String
@@ -14,6 +14,11 @@ enum WhatsNew {
     }
 
     static let items: [Item] = [
+        Item(
+            icon: "menubar.rectangle",
+            title: "Men\u{00FC}",
+            detail: "Klappst du die Modellliste auf, bleibt das Fenster unter dem Symbol in der Men\u{00FC}leiste."
+        ),
         Item(
             icon: "waveform.circle",
             title: "Cohere Transcribe",
