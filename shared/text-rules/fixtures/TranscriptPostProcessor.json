@@ -1,0 +1,1125 @@
+[
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testAutomaticLanguageResolvesGermanForTimesAndFillers",
+    "language": "auto",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Der Slot ist ähm von 16 Uhr 45 bis 17 Uhr 5.",
+        "expected": "Der Slot ist von 16:45 bis 17:05 Uhr."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testAutomaticLanguageKeepsEnglishUntouchedByGermanSteps",
+    "language": "auto",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Okay um let us meet tomorrow at the office.",
+        "expected": "Okay let us meet tomorrow at the office."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testAutomaticLanguageKeepsEnglishUntouchedByGermanSteps",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Okay um let us meet tomorrow at the office.",
+        "expected": "Okay um let us meet tomorrow at the office."
+      }
+    ]
+  },
+  {
+    "group": "testResolvedLanguagePassesSettingsThrough",
+    "language": "de",
+    "rule": "language",
+    "cases": [
+      {
+        "input": "hello world",
+        "expected": "de"
+      }
+    ]
+  },
+  {
+    "group": "testResolvedLanguagePassesSettingsThrough",
+    "language": "auto",
+    "rule": "language",
+    "cases": [
+      {
+        "input": "Wir treffen uns morgen im Büro.",
+        "expected": "de"
+      },
+      {
+        "input": "Let us meet tomorrow at the office.",
+        "expected": "en"
+      },
+      {
+        "input": "ok",
+        "expected": "de"
+      },
+      {
+        "input": "Nous nous voyons demain au bureau.",
+        "expected": "de"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testMergesMultiWordArtifacts",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Die Kontakte liegen in Hub Spot.",
+        "expected": "Die Kontakte liegen in HubSpot."
+      },
+      {
+        "input": "Das ist Black Boat.",
+        "expected": "Das ist Blackboat."
+      },
+      {
+        "input": "Prüf n 8 n bitte.",
+        "expected": "Prüf n8n bitte."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testDoesNotMergeAcrossPunctuation",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Erst Black, dann Boat.",
+        "expected": "Erst Black, dann Boat."
+      },
+      {
+        "input": "Das war Black. Boat kommt später.",
+        "expected": "Das war Black. Boat kommt später."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testFixesMisheardSingleWords",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Frag mal Clawd.",
+        "expected": "Frag mal Claude."
+      },
+      {
+        "input": "Kopper ist offen",
+        "expected": "Copper ist offen"
+      },
+      {
+        "input": "Magnusen kommt",
+        "expected": "Magnussen kommt"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testKeepsRealDictionaryWords",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Das liegt in der Cloud.",
+        "expected": "Das liegt in der Cloud."
+      },
+      {
+        "input": "Die Blackbox bleibt.",
+        "expected": "Die Blackbox bleibt."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testUsesConfiguredSpelling",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Schick das ans iphone.",
+        "expected": "Schick das ans iPhone."
+      },
+      {
+        "input": "blackboat rockt",
+        "expected": "Blackboat rockt"
+      }
+    ]
+  },
+  {
+    "correctTerms": false,
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testCorrectionCanBeDisabled",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Frag mal Clawd.",
+        "expected": "Frag mal Clawd."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testLeavesTextWithoutMatchesUntouched",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Zeile eins\nZeile zwei",
+        "expected": "Zeile eins\nZeile zwei"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testMatchesSpokenDigitsInTerms",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Den Workflow baue ich in n acht n.",
+        "expected": "Den Workflow baue ich in n8n."
+      },
+      {
+        "input": "Läuft das in N Acht N?",
+        "expected": "Läuft das in n8n?"
+      },
+      {
+        "input": "Ich nehme n eight n dafür.",
+        "expected": "Ich nehme n8n dafür."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testKeepsShortAndCommonWords",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Ja, das passt.",
+        "expected": "Ja, das passt."
+      },
+      {
+        "input": "Wir sehen uns am Montag.",
+        "expected": "Wir sehen uns am Montag."
+      },
+      {
+        "input": "Mach bitte eine Kopie davon.",
+        "expected": "Mach bitte eine Kopie davon."
+      },
+      {
+        "input": "Der Jam gestern war gut.",
+        "expected": "Der Jam gestern war gut."
+      },
+      {
+        "input": "Die Koffer sind gepackt.",
+        "expected": "Die Koffer sind gepackt."
+      },
+      {
+        "input": "Ist das Klo da hinten?",
+        "expected": "Ist das Klo da hinten?"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testKeepsOtherWordsBuiltOnATerm",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Ich treffe Magnus morgen.",
+        "expected": "Ich treffe Magnus morgen."
+      },
+      {
+        "input": "Magnussens Vorschlag steht.",
+        "expected": "Magnussens Vorschlag steht."
+      },
+      {
+        "input": "Leg das in Hubspott an.",
+        "expected": "Leg das in Hubspott an."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "blackboard",
+      "hab",
+      "spot"
+    ],
+    "group": "testFuzzyMatchesSkipKnownWords",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Schreib es an das Black Board.",
+        "expected": "Schreib es an das Black Board."
+      },
+      {
+        "input": "Leg das in Hab Spot an.",
+        "expected": "Leg das in Hab Spot an."
+      }
+    ]
+  },
+  {
+    "group": "testFuzzyMatchesSkipKnownWords",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Schreib es an das Black Board.",
+        "expected": "Schreib es an das Blackboat."
+      },
+      {
+        "input": "Leg das in Hab Spot an.",
+        "expected": "Leg das in HubSpot an."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testDoesNotJoinAcrossLineBreaks",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Das ist Black\nBoat",
+        "expected": "Das ist Black\nBoat"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testKeepsWhitespaceAroundCorrections",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Zeile eins\nFrag Clawd",
+        "expected": "Zeile eins\nFrag Claude"
+      }
+    ]
+  },
+  {
+    "group": "testKeepsWhitespaceAroundCorrections",
+    "rule": "terms",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Erste Zeile\n\n  Frag  Clawd\tund  Kopper.\n",
+        "expected": "Erste Zeile\n\n  Frag  Claude\tund  Copper.\n"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testKeepsPunctuationAroundCorrections",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Frag (iphone) und \"Clawd\"!",
+        "expected": "Frag (iPhone) und \"Claude\"!"
+      }
+    ]
+  },
+  {
+    "group": "testEmailAddresses",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Test at outlook.com",
+        "expected": "test@outlook.com"
+      }
+    ]
+  },
+  {
+    "group": "testEmailAddresses",
+    "rule": "pipeline",
+    "terms": [
+      "Meyer",
+      "Firmo"
+    ],
+    "cases": [
+      {
+        "input": "Schreib an meier at firma punkt de, danke Meier.",
+        "expected": "Schreib an meier@firma.de, danke Meyer."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "straße"
+    ],
+    "group": "testHandlesUmlautsAndSharpS",
+    "rule": "pipeline",
+    "terms": [
+      "Müller",
+      "Strauß"
+    ],
+    "cases": [
+      {
+        "input": "Grüße an Frau Müler, bis bald.",
+        "expected": "Grüße an Frau Müller, bis bald."
+      },
+      {
+        "input": "Herr MUELLER kommt.",
+        "expected": "Herr Müller kommt."
+      },
+      {
+        "input": "Familie Strauss zahlt.",
+        "expected": "Familie Strauß zahlt."
+      },
+      {
+        "input": "Die Straße bleibt.",
+        "expected": "Die Straße bleibt."
+      }
+    ]
+  },
+  {
+    "group": "testPrefersLongerSpanOnEqualScores",
+    "rule": "terms",
+    "terms": [
+      "Hub",
+      "HubSpot"
+    ],
+    "cases": [
+      {
+        "input": "Leg es in hub spot ab.",
+        "expected": "Leg es in HubSpot ab."
+      }
+    ]
+  },
+  {
+    "group": "testPrefersClosestTerm",
+    "rule": "terms",
+    "terms": [
+      "Claudia",
+      "Claude"
+    ],
+    "cases": [
+      {
+        "input": "Frag Clawd.",
+        "expected": "Frag Claude."
+      }
+    ]
+  },
+  {
+    "group": "testDigitsAreNeverGuessed",
+    "rule": "terms",
+    "terms": [
+      "Projekt8"
+    ],
+    "cases": [
+      {
+        "input": "Siehe Projekt7.",
+        "expected": "Siehe Projekt7."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testAppliesReplacements",
+    "replacements": [
+      {
+        "spoken": "en acht en",
+        "written": "n8n"
+      },
+      {
+        "written": "n8n",
+        "spoken": "Nodemation"
+      }
+    ],
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Das läuft in en acht en.",
+        "expected": "Das läuft in n8n."
+      },
+      {
+        "input": "Das läuft in En-Acht-En, oder?",
+        "expected": "Das läuft in n8n, oder?"
+      },
+      {
+        "input": "nodemation ist offen",
+        "expected": "n8n ist offen"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testReplacementsMatchWholeWordsOnly",
+    "replacements": [
+      {
+        "spoken": "kai",
+        "written": "KI"
+      }
+    ],
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Kai fragt die kai.",
+        "expected": "KI fragt die KI."
+      },
+      {
+        "input": "Kaiser bleibt Kaiser.",
+        "expected": "Kaiser bleibt Kaiser."
+      }
+    ]
+  },
+  {
+    "correctTerms": false,
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testReplacementsWorkWithCorrectionDisabled",
+    "replacements": [
+      {
+        "spoken": "en acht en",
+        "written": "n8n"
+      }
+    ],
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "in en acht en",
+        "expected": "in n8n"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testRemovesGermanFillers",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Äh, ich schreibe dir wegen, ähm, dem Export.",
+        "expected": "Ich schreibe dir wegen, dem Export."
+      },
+      {
+        "input": "Also, äh, um 10 Uhr passt.",
+        "expected": "Also, um 10 Uhr passt."
+      },
+      {
+        "input": "Das stimmt hmm.",
+        "expected": "Das stimmt."
+      },
+      {
+        "input": "Ähm. Okay.",
+        "expected": "Okay."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testKeepsRealWordsThatLookLikeFillers",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Wir treffen uns um 10 Uhr.",
+        "expected": "Wir treffen uns um 10 Uhr."
+      },
+      {
+        "input": "Ähnlich wie ähnlich.",
+        "expected": "Ähnlich wie ähnlich."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testFillerRemovalCanBeDisabled",
+    "removeFillers": false,
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Äh, ja.",
+        "expected": "Äh, ja."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testCollapsesStutters",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "ich ich ich ich glaube das",
+        "expected": "ich glaube das"
+      },
+      {
+        "input": "das das ist gut",
+        "expected": "das das ist gut"
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testOnlyFillersResultsInEmptyText",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Ähm, äh.",
+        "expected": ""
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testRemovesStretchedFillersButKeepsWords",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Ähhhm, HMMM, das ist eh egal.",
+        "expected": "Das ist eh egal."
+      },
+      {
+        "input": "Mhm, passt.",
+        "expected": "Mhm, passt."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testFillerListsDependOnLanguage",
+    "language": "en-US",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Um, we meet at ten, uh, maybe.",
+        "expected": "We meet at ten, maybe."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testFillerListsDependOnLanguage",
+    "language": "de_DE",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Ähm, um zehn, äh, passt.",
+        "expected": "Um zehn, passt."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testFillerListsDependOnLanguage",
+    "language": "pt",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Hmm, uh, um café.",
+        "expected": "Uh, um café."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testStuttersKeepFirstWordAndLastPunctuation",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Gut. Ich, ich, ich glaube schon.",
+        "expected": "Gut. Ich glaube schon."
+      },
+      {
+        "input": "Das war es es es.",
+        "expected": "Das war es."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "cloud",
+      "blackbox",
+      "jam"
+    ],
+    "group": "testStuttersKeepDeliberateRepetition",
+    "rule": "pipeline",
+    "terms": [
+      "Blackboat",
+      "HubSpot",
+      "Claude",
+      "Copper",
+      "iPhone",
+      "n8n",
+      "Jamf",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Nein. Nein. Nein.",
+        "expected": "Nein. Nein. Nein."
+      },
+      {
+        "input": "Es kostet 10 10 10 Euro.",
+        "expected": "Es kostet 10 10 10 Euro."
+      }
+    ]
+  },
+  {
+    "group": "testStuttersKeepDeliberateRepetition",
+    "rule": "stutters",
+    "cases": [
+      {
+        "input": "das das ist gut",
+        "expected": "das das ist gut"
+      }
+    ]
+  },
+  {
+    "rule": "pipeline",
+    "group": "Case-insensitive fixed replacement of sharp S",
+    "replacements": [
+      {
+        "spoken": "Straße",
+        "written": "Hauptstraße"
+      },
+      {
+        "spoken": "Maße",
+        "written": "Breite"
+      }
+    ],
+    "cases": [
+      {
+        "input": "STRASSE",
+        "expected": "Hauptstraße"
+      },
+      {
+        "input": "MASSE",
+        "expected": "Breite"
+      }
+    ]
+  }
+]

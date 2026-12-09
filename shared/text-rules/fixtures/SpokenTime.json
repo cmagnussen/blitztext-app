@@ -1,0 +1,87 @@
+[
+  {
+    "group": "testTheFeedbackExample",
+    "rule": "time",
+    "cases": [
+      {
+        "input": "Der Slot ist von 16 Uhr 45 bis 17 Uhr 5.",
+        "expected": "Der Slot ist von 16:45 bis 17:05 Uhr."
+      }
+    ]
+  },
+  {
+    "group": "testSingleTimes",
+    "rule": "time",
+    "cases": [
+      {
+        "input": "Wir treffen uns um 9 Uhr 30 im Büro.",
+        "expected": "Wir treffen uns um 9:30 Uhr im Büro."
+      },
+      {
+        "input": "Abfahrt 23 Uhr 0",
+        "expected": "Abfahrt 23:00 Uhr"
+      },
+      {
+        "input": "um 10 Uhr 30 treffen wir uns",
+        "expected": "um 10:30 Uhr treffen wir uns"
+      }
+    ]
+  },
+  {
+    "group": "testFullHoursAndCountsStay",
+    "rule": "time",
+    "cases": [
+      {
+        "input": "Wir treffen uns um 10 Uhr.",
+        "expected": "Wir treffen uns um 10 Uhr."
+      },
+      {
+        "input": "um 10 Uhr 3 Personen",
+        "expected": "um 10 Uhr 3 Personen"
+      },
+      {
+        "input": "um 10 Uhr 5 Minuten später",
+        "expected": "um 10 Uhr 5 Minuten später"
+      }
+    ]
+  },
+  {
+    "group": "testInvalidValuesStay",
+    "rule": "time",
+    "cases": [
+      {
+        "input": "um 25 Uhr 10",
+        "expected": "um 25 Uhr 10"
+      },
+      {
+        "input": "um 10 Uhr 75",
+        "expected": "um 10 Uhr 75"
+      },
+      {
+        "input": "Seite 1.10 Uhr 5",
+        "expected": "Seite 1.10 Uhr 5"
+      }
+    ]
+  },
+  {
+    "group": "testRangeWithFullHourKeepsBothUhr",
+    "rule": "time",
+    "cases": [
+      {
+        "input": "von 16 Uhr bis 17 Uhr 30",
+        "expected": "von 16 Uhr bis 17:30 Uhr"
+      }
+    ]
+  },
+  {
+    "group": "testOnlyGerman",
+    "language": "en",
+    "rule": "time",
+    "cases": [
+      {
+        "input": "at 16 Uhr 45",
+        "expected": "at 16 Uhr 45"
+      }
+    ]
+  }
+]

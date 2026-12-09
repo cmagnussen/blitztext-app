@@ -31,7 +31,11 @@ actor SpeakerDiarizer {
         // Runs on this actor and sets `manager` itself, before any waiting caller resumes.
         let task = Task {
             try FileManager.default.createDirectory(at: Self.modelsDirectoryURL, withIntermediateDirectories: true)
-            let manager = OfflineDiarizerManager()
+            // One speaker at a time: words are assigned to speakers by time (`SpeakerAlignment`).
+            // FluidAudio 0.18.2 made overlapping segments the default; this keeps the earlier output.
+            var config = OfflineDiarizerConfig.default
+            config.exclusiveSegments = true
+            let manager = OfflineDiarizerManager(config: config)
             // FluidAudio takes a token only from the environment, which this empties.
             HuggingFaceAccess.prepare()
             try await manager.prepareModels(directory: Self.modelsDirectoryURL)

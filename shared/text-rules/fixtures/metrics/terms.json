@@ -1,0 +1,240 @@
+[
+  {
+    "rule": "code",
+    "input": "Müller-Lüdenscheidt",
+    "other": "65752682"
+  },
+  {
+    "rule": "code",
+    "input": "Wikipedia",
+    "other": "3412"
+  },
+  {
+    "rule": "code",
+    "input": "Breschnew",
+    "other": "17863"
+  },
+  {
+    "rule": "sameCode",
+    "input": "Kopper",
+    "other": "Copper"
+  },
+  {
+    "rule": "sameCode",
+    "input": "Meier",
+    "other": "Mayr"
+  },
+  {
+    "rule": "sameCode",
+    "input": "Philipp",
+    "other": "Filip"
+  },
+  {
+    "rule": "sameCode",
+    "input": "Müller",
+    "other": "Mueller"
+  },
+  {
+    "rule": "code",
+    "input": "Carl",
+    "other": "475"
+  },
+  {
+    "rule": "code",
+    "input": "Celle",
+    "other": "85"
+  },
+  {
+    "rule": "code",
+    "input": "Schmidt",
+    "other": "862"
+  },
+  {
+    "rule": "code",
+    "input": "Xaver",
+    "other": "4837"
+  },
+  {
+    "rule": "editDistance",
+    "input": "kitten",
+    "other": "sitting",
+    "expected": 3.0
+  },
+  {
+    "rule": "editDistance",
+    "input": "ab",
+    "other": "ba",
+    "expected": 1.0
+  },
+  {
+    "rule": "editDistance",
+    "input": "Clawd",
+    "other": "Claude",
+    "expected": 2.0
+  },
+  {
+    "rule": "editDistance",
+    "input": "",
+    "other": "abc",
+    "expected": 3.0
+  },
+  {
+    "rule": "editDistance",
+    "input": "Müller",
+    "other": "Müller",
+    "expected": 0.0
+  },
+  {
+    "rule": "editDistance",
+    "input": "Müller",
+    "other": "Muller",
+    "expected": 1.0
+  },
+  {
+    "rule": "spellingSimilarity",
+    "input": "Müller",
+    "other": "MUELLER",
+    "expected": 1.0
+  },
+  {
+    "rule": "spellingSimilarity",
+    "input": "Kopper",
+    "other": "Copper",
+    "expected": 0.8333333333333334,
+    "accuracy": 1e-09
+  },
+  {
+    "rule": "soundSimilarity",
+    "input": "Kopper",
+    "other": "Copper",
+    "expected": 1.0
+  },
+  {
+    "rule": "soundSimilarity",
+    "input": "Clawd",
+    "other": "Claude",
+    "expected": 1.0
+  },
+  {
+    "rule": "soundSimilarity",
+    "input": "glaube",
+    "other": "Claude",
+    "expected": 0.6666666666666666,
+    "accuracy": 1e-09
+  },
+  {
+    "rule": "similarity",
+    "input": "Hub Spot",
+    "other": "HubSpot",
+    "expected": 1.0
+  },
+  {
+    "rule": "similarity",
+    "input": "MUELLER",
+    "other": "Müller",
+    "expected": 1.0
+  },
+  {
+    "rule": "similarity",
+    "input": "n acht n",
+    "other": "n8n",
+    "expected": 1.0
+  },
+  {
+    "rule": "similarity",
+    "input": "N eight N",
+    "other": "n8n",
+    "expected": 1.0
+  },
+  {
+    "rule": "similarity",
+    "input": "Jams",
+    "other": "Jamf",
+    "expected": 0.0
+  },
+  {
+    "rule": "similarity",
+    "input": "Projekt7",
+    "other": "Projekt8",
+    "expected": 0.0
+  },
+  {
+    "rule": "similarity",
+    "input": "Magnus",
+    "other": "Magnussen",
+    "expected": 0.0
+  },
+  {
+    "rule": "similarity",
+    "input": "Magnussens",
+    "other": "Magnussen",
+    "expected": 0.0
+  },
+  {
+    "rule": "similarity",
+    "input": "Hopper",
+    "other": "Copper",
+    "expected": 0.0
+  },
+  {
+    "rule": "similarity",
+    "input": "in Hubspott",
+    "other": "HubSpot",
+    "expected": 0.0
+  },
+  {
+    "rule": "aboveThreshold",
+    "input": "Claud",
+    "other": "Claude"
+  },
+  {
+    "rule": "aboveMargin",
+    "input": "Clawd",
+    "other": "Claude"
+  },
+  {
+    "rule": "aboveMargin",
+    "input": "Kopper",
+    "other": "Copper"
+  },
+  {
+    "rule": "aboveMargin",
+    "input": "Magnusen",
+    "other": "Magnussen"
+  },
+  {
+    "rule": "aboveMargin",
+    "input": "Müler",
+    "other": "Müller"
+  },
+  {
+    "rule": "aboveMargin",
+    "input": "Hab Spot",
+    "other": "HubSpot"
+  },
+  {
+    "rule": "belowMargin",
+    "input": "glaube",
+    "other": "Claude"
+  },
+  {
+    "rule": "belowMargin",
+    "input": "Klause",
+    "other": "Claude"
+  },
+  {
+    "rule": "belowMargin",
+    "input": "Klo da",
+    "other": "Claude"
+  },
+  {
+    "rule": "belowMargin",
+    "input": "Kopie",
+    "other": "Copper"
+  },
+  {
+    "rule": "belowMargin",
+    "input": "Koffer",
+    "other": "Copper"
+  }
+]

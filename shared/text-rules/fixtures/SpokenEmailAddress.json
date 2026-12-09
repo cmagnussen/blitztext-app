@@ -1,0 +1,200 @@
+[
+  {
+    "group": "testSpokenAtBeforeWrittenDomain",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Das ist ein Test at outlook.com",
+        "expected": "Das ist ein test@outlook.com"
+      }
+    ]
+  },
+  {
+    "group": "testSpokenDots",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Schreib an max punkt meier at firma punkt de bitte",
+        "expected": "Schreib an max.meier@firma.de bitte"
+      },
+      {
+        "input": "info ät blackboat dot com",
+        "expected": "info@blackboat.com"
+      }
+    ]
+  },
+  {
+    "group": "testWrittenAtSignWithSpaces",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "an paul @ blackboat.com",
+        "expected": "an paul@blackboat.com"
+      }
+    ]
+  },
+  {
+    "group": "testKeepsSentenceEndOutsideTheAddress",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Danke. test at outlook.com.",
+        "expected": "Danke. test@outlook.com."
+      }
+    ]
+  },
+  {
+    "group": "testRecognizerSpaceAfterTheDot",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "test at outlook. com",
+        "expected": "test@outlook.com"
+      }
+    ]
+  },
+  {
+    "group": "testLeavesOrdinaryAtAlone",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Wir treffen uns at home und dann geht's los.",
+        "expected": "Wir treffen uns at home und dann geht's los."
+      },
+      {
+        "input": "Look at this, it is great.",
+        "expected": "Look at this, it is great."
+      },
+      {
+        "input": "Die Domain heißt outlook punkt com.",
+        "expected": "Die Domain heißt outlook punkt com."
+      }
+    ]
+  },
+  {
+    "group": "testSentenceEndIsNoDot",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Look at this. It is great.",
+        "expected": "Look at this. It is great."
+      },
+      {
+        "input": "Look at me. No way, I said.",
+        "expected": "Look at me. No way, I said."
+      },
+      {
+        "input": "Er war at home. De facto blieb er da.",
+        "expected": "Er war at home. De facto blieb er da."
+      },
+      {
+        "input": "Test at outlook. Com.",
+        "expected": "test@outlook.com."
+      }
+    ]
+  },
+  {
+    "group": "testEnglishAtBeforeAWebsite",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Find us at blackboat.com",
+        "expected": "Find us at blackboat.com"
+      },
+      {
+        "input": "It is available at apple.com.",
+        "expected": "It is available at apple.com."
+      },
+      {
+        "input": "More info at blackboat.com",
+        "expected": "More info at blackboat.com"
+      },
+      {
+        "input": "You can reach me at paul at blackboat dot com",
+        "expected": "You can reach me at paul at blackboat dot com"
+      },
+      {
+        "input": "Write to paul @ blackboat.com",
+        "expected": "Write to paul@blackboat.com"
+      }
+    ]
+  },
+  {
+    "group": "testPunktAsNoun",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Wichtiger Punkt info at firma punkt de",
+        "expected": "Wichtiger Punkt info@firma.de"
+      },
+      {
+        "input": "Der letzte Punkt info at firma punkt de",
+        "expected": "Der letzte Punkt info@firma.de"
+      },
+      {
+        "input": "Paul Punkt Stegmann at Blackboat Punkt com",
+        "expected": "paul.stegmann@blackboat.com"
+      }
+    ]
+  },
+  {
+    "group": "testOnlyAnAddress",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Test at outlook.com",
+        "expected": "test@outlook.com"
+      },
+      {
+        "input": "Paul at blackboat.com",
+        "expected": "paul@blackboat.com"
+      }
+    ]
+  },
+  {
+    "group": "testTwoAddresses",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "a at b punkt de und c at d punkt com",
+        "expected": "a@b.de und c@d.com"
+      }
+    ]
+  },
+  {
+    "group": "English website references with business vocabulary",
+    "rule": "email",
+    "cases": [
+      {
+        "input": "Technical inquiries: contact support at example.com.",
+        "expected": "Technical inquiries: contact support at example.com."
+      },
+      {
+        "input": "Questions regarding shipments? Contact logistics at example.com.",
+        "expected": "Questions regarding shipments? Contact logistics at example.com."
+      },
+      {
+        "input": "Need assistance? Contact support at example.com.",
+        "expected": "Need assistance? Contact support at example.com."
+      },
+      {
+        "input": "Further questions? Contact support at example.com.",
+        "expected": "Further questions? Contact support at example.com."
+      },
+      {
+        "input": "Email support at example.com.",
+        "expected": "Email support@example.com."
+      }
+    ]
+  },
+  {
+    "rule": "email",
+    "group": "Subscription website in English prose",
+    "cases": [
+      {
+        "input": "Subscription renewals: email billing at example.com.",
+        "expected": "Subscription renewals: email billing at example.com."
+      }
+    ]
+  }
+]

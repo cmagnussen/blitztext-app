@@ -27,7 +27,7 @@ final class TranscriptionWorkflow: Workflow {
     init(
         type: WorkflowType = .tapTalk,
         language: String = "de",
-        localModelName: String = LocalTranscriptionService.recommendedFastModelName,
+        localModelName: String = LocalTranscriptionService.initialModelName,
         postProcessor: TranscriptPostProcessor = TranscriptPostProcessor(correctCustomTerms: false, removeFillerWords: false)
     ) {
         self.type = type

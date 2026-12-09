@@ -175,6 +175,27 @@ final class ClipboardPasteServiceTests: XCTestCase {
         XCTAssertEqual(contents(of: pasteboard), before)
     }
 
+    func testObservesReadAndKeepsPlainTranscriptWhenRestorationIsOff() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+        let service = ClipboardPasteService(pasteboard: pasteboard)
+        var deliveries: [ClipboardPasteService.Delivery] = []
+        service.paste(
+            "Diktat",
+            sendPasteShortcut: {
+                XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+            },
+            restorePrevious: false,
+            whenDelivered: { deliveries.append($0) },
+            whenNotRead: { XCTFail("The paste was read") }
+        )
+        XCTAssertEqual(deliveries, [.read])
+        service.settleNow()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+        XCTAssertFalse((pasteboard.types ?? []).contains(ClipboardPasteService.historyMarkers[0]))
+    }
+
     func testEmptyClipboardComesBackEmpty() {
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
@@ -271,7 +292,7 @@ final class ClipboardPasteServiceTests: XCTestCase {
         service.settleNow()
     }
 
-    func testRestoresAfterTheTimeoutWhenNothingReads() async {
+    func testKeepsTheTranscriptAndTellsTheCallerWhenNothingReads() async {
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
         put("Vorher", on: pasteboard)
@@ -280,14 +301,147 @@ final class ClipboardPasteServiceTests: XCTestCase {
         timings.noReadTimeout = 0.2
         let service = ClipboardPasteService(pasteboard: pasteboard, timings: timings)
         var ownChangeCount = 0
+        var notReadCalls = 0
         service.paste("Diktat") {
             ownChangeCount = pasteboard.changeCount
+        } whenNotRead: {
+            notReadCalls += 1
         }
 
         // Only the change count is polled: reading the text would count as a read.
+        let ended = await waitUntil { pasteboard.changeCount != ownChangeCount && notReadCalls > 0 }
+        XCTAssertTrue(ended)
+        XCTAssertEqual(notReadCalls, 1)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+        // Data now instead of the promise, with the same history markers.
+        let types = pasteboard.types ?? []
+        for marker in ClipboardPasteService.historyMarkers {
+            XCTAssertTrue(types.contains(marker), marker.rawValue)
+        }
+
+        // Nothing is pending any more: settling and a later paste leave it alone.
+        service.settleNow()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+        XCTAssertEqual(notReadCalls, 1)
+    }
+
+    func testKeptTranscriptIsWhatTheNextPasteRestores() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        var timings = fast
+        timings.noReadTimeout = 0.2
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: timings)
+        var ownChangeCount = 0
+        var notRead = false
+        service.paste("Erstes Diktat") {
+            ownChangeCount = pasteboard.changeCount
+        } whenNotRead: {
+            notRead = true
+        }
+        let ended = await waitUntil { pasteboard.changeCount != ownChangeCount && notRead }
+        XCTAssertTrue(ended)
+
+        service.paste("Zweites Diktat") {
+            XCTAssertEqual(pasteboard.string(forType: .string), "Zweites Diktat")
+        }
+        service.settleNow()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Erstes Diktat")
+    }
+
+    func testReadPasteRestoresAndIsNotReportedAsNotRead() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        var timings = fast
+        timings.noReadTimeout = 0.2
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: timings)
+        var ownChangeCount = 0
+        var notReadCalls = 0
+        service.paste("Diktat") {
+            ownChangeCount = pasteboard.changeCount
+            // The target reads the transcript.
+            XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+        } whenNotRead: {
+            notReadCalls += 1
+        }
+
         let restored = await waitUntil { pasteboard.changeCount != ownChangeCount }
         XCTAssertTrue(restored)
         XCTAssertEqual(pasteboard.string(forType: .string), "Vorher")
+        // Well past the no-read timeout: still restored, never reported.
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(notReadCalls, 0)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Vorher")
+        service.settleNow()
+    }
+
+    func testSettlingEarlyWithoutAReadRestoresAndIsNotReported() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        var timings = fast
+        timings.noReadTimeout = 0.2
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: timings)
+        var notReadCalls = 0
+        service.paste("Diktat") {} whenNotRead: {
+            notReadCalls += 1
+        }
+        service.settleNow()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Vorher")
+
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(notReadCalls, 0)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Vorher")
+    }
+
+    func testANewPasteAfterTheTimeoutWasDueStillKeepsTheUnreadTranscript() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        var timings = fast
+        timings.noReadTimeout = 0.05
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: timings)
+        var notReadCalls = 0
+        service.paste("Erstes Diktat") {} whenNotRead: {
+            notReadCalls += 1
+        }
+        // A busy main thread: the timer cannot run before the next paste.
+        Thread.sleep(forTimeInterval: 0.15)
+        service.paste("Zweites Diktat") {
+            XCTAssertEqual(pasteboard.string(forType: .string), "Zweites Diktat")
+            // Reported afterwards, never from inside the new paste.
+            XCTAssertEqual(notReadCalls, 0)
+        }
+        let reported = await waitUntil { notReadCalls == 1 }
+        XCTAssertTrue(reported)
+
+        service.settleNow()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Erstes Diktat")
+        XCTAssertEqual(notReadCalls, 1)
+    }
+
+    func testNewerClipboardContentWithoutAReadIsNotReported() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        var timings = fast
+        timings.noReadTimeout = 0.2
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: timings)
+        var notReadCalls = 0
+        service.paste("Diktat") {} whenNotRead: {
+            notReadCalls += 1
+        }
+        put("Neu kopiert", on: pasteboard)
+
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(notReadCalls, 0)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Neu kopiert")
         service.settleNow()
     }
 }

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blitztext text rule fixtures",
+  "oneOf": [
+    {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "rule",
+          "cases"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "pipeline",
+              "numbers",
+              "time",
+              "email",
+              "swiss",
+              "terms",
+              "stutters",
+              "language",
+              "paragraphs",
+              "fit",
+              "appendSpace",
+              "fitAndAppend"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dictionary": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replacements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "spoken",
+                "written"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "spoken": {
+                  "type": "string"
+                },
+                "written": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "removeFillers": {
+            "type": "boolean"
+          },
+          "correctTerms": {
+            "type": "boolean"
+          },
+          "swiss": {
+            "type": "boolean"
+          },
+          "before": {
+            "type": "string"
+          },
+          "after": {
+            "type": "string"
+          },
+          "selection": {
+            "type": "string"
+          },
+          "cases": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "input",
+                "expected"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "type": "string"
+                },
+                "expected": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "input",
+          "other"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "enum": [
+              "code",
+              "sameCode",
+              "editDistance",
+              "spellingSimilarity",
+              "soundSimilarity",
+              "similarity",
+              "aboveThreshold",
+              "aboveMargin",
+              "belowMargin"
+            ]
+          },
+          "input": {
+            "type": "string"
+          },
+          "other": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "number"
+          },
+          "accuracy": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "input"
+        ],
+        "properties": {
+          "rule": {
+            "enum": [
+              "isCredit",
+              "isInvented",
+              "whisperText",
+              "removingTrailingCredits"
+            ]
+          },
+          "input": {
+            "type": "string"
+          },
+          "voicedSeconds": {
+            "type": "number"
+          },
+          "flag": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

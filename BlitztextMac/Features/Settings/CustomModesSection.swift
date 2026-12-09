@@ -206,6 +206,8 @@ private struct CustomModeEditor: View {
                 }
             }
 
+            PressReturnAfterInsertToggle(appState: appState, type: type)
+
             Button(role: .destructive) {
                 confirmDelete()
             } label: {

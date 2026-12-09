@@ -1,0 +1,1270 @@
+[
+  {
+    "group": "testTheReportedExample",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Das kostet zwölftausendfünfhundert Franken.",
+        "expected": "Das kostet 12500 Franken."
+      }
+    ]
+  },
+  {
+    "group": "testCompoundsWithHundertAndTausend",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "dreihundertzwanzig",
+        "expected": "320"
+      },
+      {
+        "input": "Es sind dreihundertzwanzig geworden.",
+        "expected": "Es sind 320 geworden."
+      },
+      {
+        "input": "einhundert",
+        "expected": "100"
+      },
+      {
+        "input": "zweihundert",
+        "expected": "200"
+      },
+      {
+        "input": "hundertzwanzig",
+        "expected": "120"
+      },
+      {
+        "input": "einhunderteins",
+        "expected": "101"
+      },
+      {
+        "input": "neunhundertneunundneunzig",
+        "expected": "999"
+      },
+      {
+        "input": "zweitausend",
+        "expected": "2000"
+      },
+      {
+        "input": "eintausend",
+        "expected": "1000"
+      },
+      {
+        "input": "zweitausendfünf",
+        "expected": "2005"
+      },
+      {
+        "input": "zweitausendfünfundzwanzig",
+        "expected": "2025"
+      },
+      {
+        "input": "zwölftausend",
+        "expected": "12000"
+      },
+      {
+        "input": "hunderttausend",
+        "expected": "100000"
+      },
+      {
+        "input": "dreihunderttausend",
+        "expected": "300000"
+      },
+      {
+        "input": "zweihundertdreitausend",
+        "expected": "203000"
+      },
+      {
+        "input": "dreihundertzwölftausendvierhundertfünfundfünfzig",
+        "expected": "312455"
+      },
+      {
+        "input": "neunhundertneunundneunzigtausendneunhundertneunundneunzig",
+        "expected": "999999"
+      },
+      {
+        "input": "tausendeinhundert",
+        "expected": "1100"
+      },
+      {
+        "input": "einundzwanzigtausend",
+        "expected": "21000"
+      }
+    ]
+  },
+  {
+    "group": "testYearsSpokenInHundreds",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "neunzehnhundertneunundachtzig",
+        "expected": "1989"
+      },
+      {
+        "input": "Im Jahr neunzehnhundert war das anders.",
+        "expected": "Im Jahr 1900 war das anders."
+      }
+    ]
+  },
+  {
+    "group": "testSwissSpellingOfTensIsUnderstood",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "dreissigtausend",
+        "expected": "30000"
+      },
+      {
+        "input": "dreißigtausend",
+        "expected": "30000"
+      },
+      {
+        "input": "zweihundertdreissig",
+        "expected": "230"
+      }
+    ]
+  },
+  {
+    "group": "testCapitalisedAndSentenceStart",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Zwölftausendfünfhundert Franken",
+        "expected": "12500 Franken"
+      },
+      {
+        "input": "Dreihundert Leute kamen.",
+        "expected": "300 Leute kamen."
+      },
+      {
+        "input": "ZWEIHUNDERT",
+        "expected": "200"
+      }
+    ]
+  },
+  {
+    "group": "testMagnitudesSplitByTheRecognizer",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwölftausend fünfhundert Franken",
+        "expected": "12500 Franken"
+      },
+      {
+        "input": "zwölf tausend fünfhundert Franken",
+        "expected": "12500 Franken"
+      },
+      {
+        "input": "drei hundert zwanzig",
+        "expected": "320"
+      },
+      {
+        "input": "hundert zwanzig",
+        "expected": "120"
+      },
+      {
+        "input": "zwei tausend",
+        "expected": "2000"
+      },
+      {
+        "input": "zweitausend zwanzig",
+        "expected": "2020"
+      }
+    ]
+  },
+  {
+    "group": "testSplitWordsAreNotMerged",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "fünf zehn Leute",
+        "expected": "fünf zehn Leute"
+      },
+      {
+        "input": "zwei drei vier",
+        "expected": "zwei drei vier"
+      },
+      {
+        "input": "zwölftausend fünf Leute",
+        "expected": "12000 fünf Leute"
+      },
+      {
+        "input": "vierzig fünf",
+        "expected": "vierzig fünf"
+      }
+    ]
+  },
+  {
+    "group": "testExactMultiplesKeepTheWord",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwei Millionen",
+        "expected": "2 Millionen"
+      },
+      {
+        "input": "zwei Millionen Franken",
+        "expected": "2 Millionen Franken"
+      },
+      {
+        "input": "eine Million Euro",
+        "expected": "1 Million Euro"
+      },
+      {
+        "input": "mit einer Million Euro",
+        "expected": "mit 1 Million Euro"
+      },
+      {
+        "input": "zwanzig Millionen",
+        "expected": "20 Millionen"
+      },
+      {
+        "input": "zweihundert Millionen",
+        "expected": "200 Millionen"
+      },
+      {
+        "input": "hundert Millionen Dollar",
+        "expected": "100 Millionen Dollar"
+      },
+      {
+        "input": "eine Milliarde",
+        "expected": "1 Milliarde"
+      },
+      {
+        "input": "zwei Milliarden",
+        "expected": "2 Milliarden"
+      },
+      {
+        "input": "dreihundert Milliarden Euro",
+        "expected": "300 Milliarden Euro"
+      }
+    ]
+  },
+  {
+    "group": "testMillionsWithARemainderAreWrittenInFull",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwei Millionen dreihunderttausend",
+        "expected": "2300000"
+      },
+      {
+        "input": "zwei Millionen dreihunderttausend Euro",
+        "expected": "2300000 Euro"
+      },
+      {
+        "input": "zwölf Millionen fünfhunderttausend",
+        "expected": "12500000"
+      },
+      {
+        "input": "zwei Millionen zweihundert",
+        "expected": "2000200"
+      },
+      {
+        "input": "zwei Milliarden dreihundert Millionen",
+        "expected": "2300000000"
+      },
+      {
+        "input": "eine Million zweihunderttausend",
+        "expected": "1200000"
+      }
+    ]
+  },
+  {
+    "group": "testMillionsAreLeftAloneWithoutAMultiplier",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Millionen Menschen",
+        "expected": "Millionen Menschen"
+      },
+      {
+        "input": "viele Millionen Euro",
+        "expected": "viele Millionen Euro"
+      },
+      {
+        "input": "ein paar Millionen",
+        "expected": "ein paar Millionen"
+      },
+      {
+        "input": "eine halbe Million",
+        "expected": "eine halbe Million"
+      },
+      {
+        "input": "Millionenschaden",
+        "expected": "Millionenschaden"
+      },
+      {
+        "input": "zwei Millionen vier Personen",
+        "expected": "2 Millionen vier Personen"
+      }
+    ]
+  },
+  {
+    "group": "testPluralMustMatchTheCount",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwei Million",
+        "expected": "zwei Million"
+      },
+      {
+        "input": "eine Millionen",
+        "expected": "eine Millionen"
+      }
+    ]
+  },
+  {
+    "group": "testSmallNumbersBeforeAUnit",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig Euro",
+        "expected": "20 Euro"
+      },
+      {
+        "input": "Das kostet zwanzig Euro.",
+        "expected": "Das kostet 20 Euro."
+      },
+      {
+        "input": "fünf Prozent",
+        "expected": "5 Prozent"
+      },
+      {
+        "input": "zwölf Kilometer",
+        "expected": "12 Kilometer"
+      },
+      {
+        "input": "dreissig Franken",
+        "expected": "30 Franken"
+      },
+      {
+        "input": "zwei Kilo Mehl",
+        "expected": "2 Kilo Mehl"
+      },
+      {
+        "input": "achtzehn Grad",
+        "expected": "18 Grad"
+      },
+      {
+        "input": "zehn Megabyte",
+        "expected": "10 Megabyte"
+      },
+      {
+        "input": "fünfzig Cent",
+        "expected": "50 Cent"
+      },
+      {
+        "input": "null Prozent",
+        "expected": "0 Prozent"
+      },
+      {
+        "input": "einundzwanzig Meter",
+        "expected": "21 Meter"
+      },
+      {
+        "input": "zwanzig CHF",
+        "expected": "20 CHF"
+      },
+      {
+        "input": "zwanzig EUR",
+        "expected": "20 EUR"
+      },
+      {
+        "input": "fünf km",
+        "expected": "5 km"
+      },
+      {
+        "input": "hundert Prozent",
+        "expected": "100 Prozent"
+      },
+      {
+        "input": "tausend Euro",
+        "expected": "1000 Euro"
+      }
+    ]
+  },
+  {
+    "group": "testArticleBeforeAUnitIsOne",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "ein Kilometer",
+        "expected": "1 Kilometer"
+      },
+      {
+        "input": "Ein Euro",
+        "expected": "1 Euro"
+      },
+      {
+        "input": "eine Stunde",
+        "expected": "eine Stunde"
+      },
+      {
+        "input": "einen Euro",
+        "expected": "1 Euro"
+      },
+      {
+        "input": "ein Prozent",
+        "expected": "1 Prozent"
+      }
+    ]
+  },
+  {
+    "group": "testCurrencyCodeOrSignBeforeTheNumber",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "CHF zwanzig",
+        "expected": "CHF 20"
+      },
+      {
+        "input": "EUR fünfzig",
+        "expected": "EUR 50"
+      },
+      {
+        "input": "€ zwanzig",
+        "expected": "€ 20"
+      },
+      {
+        "input": "$ dreissig",
+        "expected": "$ 30"
+      },
+      {
+        "input": "Fr. zwanzig",
+        "expected": "Fr. 20"
+      }
+    ]
+  },
+  {
+    "group": "testSymbolAfterTheNumber",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig %",
+        "expected": "20 %"
+      },
+      {
+        "input": "dreissig €",
+        "expected": "30 €"
+      }
+    ]
+  },
+  {
+    "group": "testNumberAfterTheUnitBelongsToIt",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwei Euro fünfzig",
+        "expected": "zwei Euro fünfzig"
+      },
+      {
+        "input": "ein Meter achtzig",
+        "expected": "ein Meter achtzig"
+      },
+      {
+        "input": "drei Franken zwanzig",
+        "expected": "drei Franken zwanzig"
+      }
+    ]
+  },
+  {
+    "group": "testUnitsInCompoundsAndHyphensStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig Kilometerstand",
+        "expected": "zwanzig Kilometerstand"
+      },
+      {
+        "input": "zwanzig Euro-Scheine",
+        "expected": "zwanzig Euro-Scheine"
+      },
+      {
+        "input": "ein Euro-Stück",
+        "expected": "ein Euro-Stück"
+      },
+      {
+        "input": "zwei Prozentpunkte",
+        "expected": "2 Prozentpunkte"
+      }
+    ]
+  },
+  {
+    "group": "testRangesAreWrittenAlike",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig bis dreissig Euro",
+        "expected": "20 bis 30 Euro"
+      },
+      {
+        "input": "zwischen fünf und zehn Prozent",
+        "expected": "zwischen 5 und 10 Prozent"
+      },
+      {
+        "input": "von zwei bis drei Kilometer",
+        "expected": "von 2 bis 3 Kilometer"
+      },
+      {
+        "input": "fünf bis zehn bis fünfzehn Prozent",
+        "expected": "5 bis 10 bis 15 Prozent"
+      },
+      {
+        "input": "ein bis zwei Kilometer",
+        "expected": "1 bis 2 Kilometer"
+      },
+      {
+        "input": "zwanzig bis dreihundert Leute",
+        "expected": "20 bis 300 Leute"
+      }
+    ]
+  },
+  {
+    "group": "testRangesWithoutAUnitStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwei bis drei Personen",
+        "expected": "zwei bis drei Personen"
+      },
+      {
+        "input": "zwischen fünf und zehn Leuten",
+        "expected": "zwischen fünf und zehn Leuten"
+      },
+      {
+        "input": "fünf und zehn Euro",
+        "expected": "fünf und 10 Euro"
+      }
+    ]
+  },
+  {
+    "group": "testDecimalsWithAUnit",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "drei Komma fünf Prozent",
+        "expected": "3,5 Prozent"
+      },
+      {
+        "input": "Das sind drei Komma fünf Prozent mehr.",
+        "expected": "Das sind 3,5 Prozent mehr."
+      },
+      {
+        "input": "null Komma fünf Prozent",
+        "expected": "0,5 Prozent"
+      },
+      {
+        "input": "zwei Komma null fünf Prozent",
+        "expected": "2,05 Prozent"
+      },
+      {
+        "input": "zwölf Komma fünf Kilometer",
+        "expected": "12,5 Kilometer"
+      },
+      {
+        "input": "eins Komma fünf Liter",
+        "expected": "1,5 Liter"
+      },
+      {
+        "input": "zwei Komma fünf Millionen Euro",
+        "expected": "2,5 Millionen Euro"
+      },
+      {
+        "input": "drei Komma eins vier Milliarden",
+        "expected": "3,14 Milliarden"
+      },
+      {
+        "input": "hundertzwanzig Komma fünf Euro",
+        "expected": "120,5 Euro"
+      },
+      {
+        "input": "drei bis vier Komma fünf Prozent",
+        "expected": "3 bis 4,5 Prozent"
+      }
+    ]
+  },
+  {
+    "group": "testTheModelsCommaIsTheDecimalComma",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Drei, fünf Prozent.",
+        "expected": "3,5 Prozent."
+      },
+      {
+        "input": "drei, fünf Prozent",
+        "expected": "3,5 Prozent"
+      },
+      {
+        "input": "Das sind drei, fünf Prozent mehr.",
+        "expected": "Das sind 3,5 Prozent mehr."
+      },
+      {
+        "input": "Null, fünf Prozent.",
+        "expected": "0,5 Prozent."
+      },
+      {
+        "input": "Zwölf, fünf Kilometer",
+        "expected": "12,5 Kilometer"
+      },
+      {
+        "input": "Hundertzwanzig, fünf Euro",
+        "expected": "120,5 Euro"
+      },
+      {
+        "input": "Drei, fünf %",
+        "expected": "3,5 %"
+      },
+      {
+        "input": "Zwei, fünf Liter Wasser",
+        "expected": "2,5 Liter Wasser"
+      },
+      {
+        "input": "Eins, fünf Prozent",
+        "expected": "1,5 Prozent"
+      },
+      {
+        "input": "Drei, Komma, fünf Prozent.",
+        "expected": "3,5 Prozent."
+      },
+      {
+        "input": "Drei Komma, fünf Prozent.",
+        "expected": "3,5 Prozent."
+      },
+      {
+        "input": "Drei, Komma fünf Prozent.",
+        "expected": "3,5 Prozent."
+      },
+      {
+        "input": "Drei Komma fünf Prozent.",
+        "expected": "3,5 Prozent."
+      },
+      {
+        "input": "Zwei, Komma fünf Millionen Euro",
+        "expected": "2,5 Millionen Euro"
+      },
+      {
+        "input": "Zwei, Komma null fünf Prozent",
+        "expected": "2,05 Prozent"
+      },
+      {
+        "input": "3, 5 Prozent",
+        "expected": "3,5 Prozent"
+      },
+      {
+        "input": "3 Komma 5 Prozent",
+        "expected": "3,5 Prozent"
+      },
+      {
+        "input": "Das sind 12, 5 Kilometer.",
+        "expected": "Das sind 12,5 Kilometer."
+      },
+      {
+        "input": "3,5 Prozent",
+        "expected": "3,5 Prozent"
+      }
+    ]
+  },
+  {
+    "group": "testListsAndPlainCommasStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "drei, fünf, sieben Äpfel",
+        "expected": "drei, fünf, sieben Äpfel"
+      },
+      {
+        "input": "Drei, fünf Äpfel",
+        "expected": "Drei, fünf Äpfel"
+      },
+      {
+        "input": "drei, fünf Personen",
+        "expected": "drei, fünf Personen"
+      },
+      {
+        "input": "zwei, drei, vier Prozent",
+        "expected": "zwei, drei, 4 Prozent"
+      },
+      {
+        "input": "3, 5, 7 Prozent",
+        "expected": "3, 5, 7 Prozent"
+      },
+      {
+        "input": "3, 5 Äpfel",
+        "expected": "3, 5 Äpfel"
+      },
+      {
+        "input": "Ich habe drei, fünf Minuten Zeit.",
+        "expected": "Ich habe drei, fünf Minuten Zeit."
+      },
+      {
+        "input": "drei, fünfzig Euro",
+        "expected": "drei, 50 Euro"
+      },
+      {
+        "input": "Eins, zwei, drei Euro",
+        "expected": "Eins, zwei, 3 Euro"
+      },
+      {
+        "input": "ein, fünf Prozent",
+        "expected": "ein, 5 Prozent"
+      },
+      {
+        "input": "drei, fünf Euro fünfzig",
+        "expected": "drei, fünf Euro fünfzig"
+      }
+    ]
+  },
+  {
+    "group": "testDecimalsWithoutAUnitStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "drei Komma fünf",
+        "expected": "drei Komma fünf"
+      },
+      {
+        "input": "Version drei Komma fünf ist da.",
+        "expected": "Version drei Komma fünf ist da."
+      },
+      {
+        "input": "drei Komma fünf Wasser",
+        "expected": "drei Komma fünf Wasser"
+      }
+    ]
+  },
+  {
+    "group": "testUnreadableDecimalsStayAsSaid",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "drei Komma fünfzig Euro",
+        "expected": "drei Komma fünfzig Euro"
+      },
+      {
+        "input": "dreihundert Komma fünfhundert Euro",
+        "expected": "dreihundert Komma fünfhundert Euro"
+      },
+      {
+        "input": "dreihundert Komma",
+        "expected": "dreihundert Komma"
+      },
+      {
+        "input": "Hallo Komma wie geht es dir",
+        "expected": "Hallo Komma wie geht es dir"
+      }
+    ]
+  },
+  {
+    "group": "testSmallStandaloneNumbersStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwei Personen",
+        "expected": "zwei Personen"
+      },
+      {
+        "input": "Wir sind zu dritt, nicht zu viert.",
+        "expected": "Wir sind zu dritt, nicht zu viert."
+      },
+      {
+        "input": "eins",
+        "expected": "eins"
+      },
+      {
+        "input": "einer",
+        "expected": "einer"
+      },
+      {
+        "input": "ein Haus",
+        "expected": "ein Haus"
+      },
+      {
+        "input": "eine Frau",
+        "expected": "eine Frau"
+      },
+      {
+        "input": "zehn Minuten",
+        "expected": "zehn Minuten"
+      },
+      {
+        "input": "vierundzwanzig Stunden",
+        "expected": "vierundzwanzig Stunden"
+      },
+      {
+        "input": "zwölf Uhr",
+        "expected": "zwölf Uhr"
+      },
+      {
+        "input": "fünf Uhr dreißig",
+        "expected": "fünf Uhr dreißig"
+      },
+      {
+        "input": "neunundneunzig",
+        "expected": "neunundneunzig"
+      },
+      {
+        "input": "Die drei Fragezeichen",
+        "expected": "Die drei Fragezeichen"
+      },
+      {
+        "input": "null Ahnung",
+        "expected": "null Ahnung"
+      },
+      {
+        "input": "Ich habe zwanzig Mails bekommen.",
+        "expected": "Ich habe zwanzig Mails bekommen."
+      }
+    ]
+  },
+  {
+    "group": "testOrdinalsAndIdiomsStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "auf einen Blick",
+        "expected": "auf einen Blick"
+      },
+      {
+        "input": "zweimal",
+        "expected": "zweimal"
+      },
+      {
+        "input": "dreimal so viel",
+        "expected": "dreimal so viel"
+      },
+      {
+        "input": "das zweite Mal",
+        "expected": "das zweite Mal"
+      },
+      {
+        "input": "der zwanzigste Mai",
+        "expected": "der zwanzigste Mai"
+      },
+      {
+        "input": "zweihundertste",
+        "expected": "zweihundertste"
+      },
+      {
+        "input": "tausendste",
+        "expected": "tausendste"
+      },
+      {
+        "input": "zweitausendster Besucher",
+        "expected": "zweitausendster Besucher"
+      },
+      {
+        "input": "Ein Drittel der Leute",
+        "expected": "Ein Drittel der Leute"
+      },
+      {
+        "input": "Einer von zehn",
+        "expected": "Einer von zehn"
+      },
+      {
+        "input": "Das ist die Nummer eins.",
+        "expected": "Das ist die Nummer eins."
+      },
+      {
+        "input": "Hunderte Menschen",
+        "expected": "Hunderte Menschen"
+      },
+      {
+        "input": "Tausende Euro",
+        "expected": "Tausende Euro"
+      },
+      {
+        "input": "hundertprozentig sicher",
+        "expected": "hundertprozentig sicher"
+      },
+      {
+        "input": "tausendfach",
+        "expected": "tausendfach"
+      },
+      {
+        "input": "hundertmal",
+        "expected": "hundertmal"
+      },
+      {
+        "input": "Dreitausender",
+        "expected": "Dreitausender"
+      },
+      {
+        "input": "tausendundeine Nacht",
+        "expected": "tausendundeine Nacht"
+      },
+      {
+        "input": "hunderteinhalb",
+        "expected": "hunderteinhalb"
+      }
+    ]
+  },
+  {
+    "group": "testBareHundertAndTausendNeedAUnit",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "tausend Dank",
+        "expected": "tausend Dank"
+      },
+      {
+        "input": "Tausend Dank für alles",
+        "expected": "Tausend Dank für alles"
+      },
+      {
+        "input": "hundert Gründe",
+        "expected": "hundert Gründe"
+      },
+      {
+        "input": "Hundert",
+        "expected": "Hundert"
+      }
+    ]
+  },
+  {
+    "group": "testNumbersGluedToOtherCharactersStay",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Zwanzig-Euro-Schein",
+        "expected": "Zwanzig-Euro-Schein"
+      },
+      {
+        "input": "dreihundert-Franken-Note",
+        "expected": "dreihundert-Franken-Note"
+      },
+      {
+        "input": "tausend@firma.de",
+        "expected": "tausend@firma.de"
+      },
+      {
+        "input": "www.zweitausend.de",
+        "expected": "www.zweitausend.de"
+      },
+      {
+        "input": "tausend/zwanzig",
+        "expected": "tausend/zwanzig"
+      },
+      {
+        "input": "zweihundert2",
+        "expected": "zweihundert2"
+      }
+    ]
+  },
+  {
+    "group": "testDigitsAreLeftAlone",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "20 Euro",
+        "expected": "20 Euro"
+      },
+      {
+        "input": "12500 Franken",
+        "expected": "12500 Franken"
+      },
+      {
+        "input": "12.500 Franken",
+        "expected": "12.500 Franken"
+      },
+      {
+        "input": "3,5 Prozent",
+        "expected": "3,5 Prozent"
+      },
+      {
+        "input": "2 Millionen",
+        "expected": "2 Millionen"
+      }
+    ]
+  },
+  {
+    "group": "testSeveralNumbersInOneText",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Das Budget ist zwei Millionen Franken, davon zwanzig Prozent für Marketing und dreihundert Euro für Kaffee.",
+        "expected": "Das Budget ist 2 Millionen Franken, davon 20 Prozent für Marketing und 300 Euro für Kaffee."
+      },
+      {
+        "input": "Wir haben zwei Personen, aber zwölftausend Euro und zehn Minuten.",
+        "expected": "Wir haben zwei Personen, aber 12000 Euro und zehn Minuten."
+      }
+    ]
+  },
+  {
+    "group": "testMultipleLines",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Erstens zwanzig Euro.\nZweitens dreihundert Franken.",
+        "expected": "Erstens 20 Euro.\nZweitens 300 Franken."
+      }
+    ]
+  },
+  {
+    "group": "testTextWithoutNumbersIsUntouched",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "Wir treffen uns morgen im Büro.\n\nDanach gehen wir essen.",
+        "expected": "Wir treffen uns morgen im Büro.\n\nDanach gehen wir essen."
+      },
+      {
+        "input": "",
+        "expected": ""
+      },
+      {
+        "input": "   ",
+        "expected": "   "
+      }
+    ]
+  },
+  {
+    "group": "testDecomposedUmlautsAreRead",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "fünf Prozent",
+        "expected": "5 Prozent"
+      }
+    ]
+  },
+  {
+    "group": "testOnlyGerman",
+    "language": "en",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwölftausendfünfhundert Franken",
+        "expected": "zwölftausendfünfhundert Franken"
+      },
+      {
+        "input": "twelve thousand five hundred francs",
+        "expected": "twelve thousand five hundred francs"
+      },
+      {
+        "input": "twenty euros",
+        "expected": "twenty euros"
+      }
+    ]
+  },
+  {
+    "group": "testOnlyGerman",
+    "language": "en-US",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig Euro",
+        "expected": "zwanzig Euro"
+      }
+    ]
+  },
+  {
+    "group": "testOnlyGerman",
+    "language": "de-CH",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig Euro",
+        "expected": "20 Euro"
+      }
+    ]
+  },
+  {
+    "group": "testOnlyGerman",
+    "language": "DE",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "zwanzig Euro",
+        "expected": "20 Euro"
+      }
+    ]
+  },
+  {
+    "group": "testEnglishWordsAreNeverNumbers",
+    "rule": "numbers",
+    "cases": [
+      {
+        "input": "one hundred",
+        "expected": "one hundred"
+      },
+      {
+        "input": "a thousand times",
+        "expected": "a thousand times"
+      },
+      {
+        "input": "five percent",
+        "expected": "five percent"
+      }
+    ]
+  },
+  {
+    "group": "testPipelineStandardGerman",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Das kostet zwölftausendfünfhundert Franken.",
+        "expected": "Das kostet 12500 Franken."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineSwissGroupsTheConvertedNumber",
+    "rule": "pipeline",
+    "swiss": true,
+    "cases": [
+      {
+        "input": "Das kostet zwölftausendfünfhundert Franken.",
+        "expected": "Das kostet 12’500 Franken."
+      },
+      {
+        "input": "zwölftausendfünfhundert Franken",
+        "expected": "12’500 Franken"
+      },
+      {
+        "input": "Wir zahlen CHF zwölftausendfünfhundert.",
+        "expected": "Wir zahlen CHF 12’500."
+      },
+      {
+        "input": "Das sind zwei Millionen dreihunderttausend Euro.",
+        "expected": "Das sind 2’300’000 Euro."
+      },
+      {
+        "input": "Das sind zwei Millionen Franken.",
+        "expected": "Das sind 2 Millionen Franken."
+      },
+      {
+        "input": "Das sind zwanzig Franken.",
+        "expected": "Das sind 20 Franken."
+      },
+      {
+        "input": "Es sind drei Komma fünf Prozent.",
+        "expected": "Es sind 3,5 Prozent."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineModelCommaAsDecimalComma",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Drei, fünf Prozent.",
+        "expected": "3,5 Prozent."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineModelCommaAsDecimalComma",
+    "rule": "pipeline",
+    "swiss": true,
+    "cases": [
+      {
+        "input": "Drei, fünf Prozent.",
+        "expected": "3,5 Prozent."
+      },
+      {
+        "input": "Zwei Komma fünf null Franken.",
+        "expected": "2.50 Franken."
+      },
+      {
+        "input": "Zwei, fünf Franken.",
+        "expected": "2,5 Franken."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineModelCommaAsDecimalComma",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Zwei Komma fünf null Franken.",
+        "expected": "2,50 Franken."
+      },
+      {
+        "input": "Wir kaufen drei, fünf, sieben Äpfel.",
+        "expected": "Wir kaufen drei, fünf, sieben Äpfel."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineKeepsSmallNumbersAsWords",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Wir sind zwei Personen.",
+        "expected": "Wir sind zwei Personen."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineKeepsSmallNumbersAsWords",
+    "rule": "pipeline",
+    "swiss": true,
+    "cases": [
+      {
+        "input": "Wir sind zwei Personen.",
+        "expected": "Wir sind zwei Personen."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineEnglishIsUntouched",
+    "language": "en",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "It costs zwölftausendfünfhundert Franken.",
+        "expected": "It costs zwölftausendfünfhundert Franken."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineEnglishIsUntouched",
+    "language": "auto",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "It costs twelve thousand five hundred dollars, nothing more than that.",
+        "expected": "It costs twelve thousand five hundred dollars, nothing more than that."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineAutomaticLanguageResolvesGerman",
+    "language": "auto",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Das Angebot liegt bei zwölftausendfünfhundert Franken, mehr geht nicht.",
+        "expected": "Das Angebot liegt bei 12500 Franken, mehr geht nicht."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineRunsAfterFixedReplacements",
+    "replacements": [
+      {
+        "written": "20 €",
+        "spoken": "zwanzig euro"
+      }
+    ],
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Das kostet zwanzig Euro.",
+        "expected": "Das kostet 20 €."
+      }
+    ]
+  },
+  {
+    "group": "testPipelineTimesAreStillTimes",
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Der Slot ist von 16 Uhr 45 bis 17 Uhr 5 und kostet zwanzig Euro.",
+        "expected": "Der Slot ist von 16:45 bis 17:05 Uhr und kostet 20 Euro."
+      }
+    ]
+  }
+]
