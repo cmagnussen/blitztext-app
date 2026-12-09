@@ -1,0 +1,341 @@
+[
+  {
+    "group": "testSharpS",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Die Straße ist groß.",
+        "expected": "Die Strasse ist gross."
+      },
+      {
+        "input": "STRAẞE",
+        "expected": "STRASSE"
+      }
+    ]
+  },
+  {
+    "group": "testNumbersFromFiveDigitsGetAnApostrophe",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "von 12.500 Leuten",
+        "expected": "von 12’500 Leuten"
+      },
+      {
+        "input": "Das kostet 1.250.000 Franken.",
+        "expected": "Das kostet 1’250’000 Franken."
+      },
+      {
+        "input": "12 500 Stück",
+        "expected": "12’500 Stück"
+      },
+      {
+        "input": "Budget von 12'500 Franken",
+        "expected": "Budget von 12’500 Franken"
+      }
+    ]
+  },
+  {
+    "group": "testFourDigitNumbersStayTogether",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "1000 und 1.000 Leute",
+        "expected": "1000 und 1000 Leute"
+      },
+      {
+        "input": "CHF 1200",
+        "expected": "CHF 1200"
+      }
+    ]
+  },
+  {
+    "group": "testAmountsWithoutSeparators",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "CHF 12500",
+        "expected": "CHF 12’500"
+      },
+      {
+        "input": "12500 Franken",
+        "expected": "12’500 Franken"
+      },
+      {
+        "input": "Euro 50000 nach Europa 50000",
+        "expected": "Euro 50’000 nach Europa 50000"
+      },
+      {
+        "input": "für 1 250 000 Euro",
+        "expected": "für 1’250’000 Euro"
+      },
+      {
+        "input": "CHF 12 500",
+        "expected": "CHF 12’500"
+      },
+      {
+        "input": "1 250,50 Franken",
+        "expected": "1250.50 Franken"
+      },
+      {
+        "input": "Wir waren 12 500 Meter weit",
+        "expected": "Wir waren 12 500 Meter weit"
+      },
+      {
+        "input": "PLZ 8001 und 3 Franken",
+        "expected": "PLZ 8001 und 3 Franken"
+      }
+    ]
+  },
+  {
+    "group": "testAmountsGetADecimalPointInAnyCurrency",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "CHF 23,50",
+        "expected": "CHF 23.50"
+      },
+      {
+        "input": "Fr. 23,50",
+        "expected": "Fr. 23.50"
+      },
+      {
+        "input": "€ 23,40",
+        "expected": "€ 23.40"
+      },
+      {
+        "input": "$ 23,50",
+        "expected": "$ 23.50"
+      },
+      {
+        "input": "23,50 Franken",
+        "expected": "23.50 Franken"
+      },
+      {
+        "input": "23,40 Euro",
+        "expected": "23.40 Euro"
+      },
+      {
+        "input": "23,50 USD",
+        "expected": "23.50 USD"
+      },
+      {
+        "input": "Fr. 20,–",
+        "expected": "Fr. 20.–"
+      },
+      {
+        "input": "CHF 12500,50",
+        "expected": "CHF 12’500.50"
+      },
+      {
+        "input": "12.500,50 Franken",
+        "expected": "12’500.50 Franken"
+      },
+      {
+        "input": "1.250,50 Franken",
+        "expected": "1250.50 Franken"
+      }
+    ]
+  },
+  {
+    "group": "testDecimalCommaStaysOutsideAmounts",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "3,5 Prozent und 88,5 m",
+        "expected": "3,5 Prozent und 88,5 m"
+      },
+      {
+        "input": "4,16 Millionen Franken",
+        "expected": "4,16 Millionen Franken"
+      },
+      {
+        "input": "4,16 Mio. CHF",
+        "expected": "4,16 Mio. CHF"
+      },
+      {
+        "input": "CHF 4,16 Mio.",
+        "expected": "CHF 4,16 Mio."
+      },
+      {
+        "input": "0,13 Rappen",
+        "expected": "0,13 Rappen"
+      },
+      {
+        "input": "22,5 Rp.",
+        "expected": "22,5 Rp."
+      },
+      {
+        "input": "12,5 Cent",
+        "expected": "12,5 Cent"
+      },
+      {
+        "input": "20,– Franken",
+        "expected": "20,– Franken"
+      }
+    ]
+  },
+  {
+    "group": "testQuotationMarks",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Er sagte „Hallo“ und ‚ja‘.",
+        "expected": "Er sagte «Hallo» und ‹ja›."
+      },
+      {
+        "input": "Er sagte \"Hallo zusammen\" laut.",
+        "expected": "Er sagte «Hallo zusammen» laut."
+      },
+      {
+        "input": "Das Modell schrieb “Test” hier.",
+        "expected": "Das Modell schrieb «Test» hier."
+      },
+      {
+        "input": "Ein 27\" Monitor",
+        "expected": "Ein 27\" Monitor"
+      }
+    ]
+  },
+  {
+    "group": "testYearsTimesAndDatesStay",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Im Jahr 2026 um 12.30 Uhr am 01.11.2026 und am 1.11.2026",
+        "expected": "Im Jahr 2026 um 12.30 Uhr am 01.11.2026 und am 1.11.2026"
+      }
+    ]
+  },
+  {
+    "group": "testPostcodesStay",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "8001 Zürich und 80331 München",
+        "expected": "8001 Zürich und 80331 München"
+      },
+      {
+        "input": "PLZ 9490 Vaduz",
+        "expected": "PLZ 9490 Vaduz"
+      }
+    ]
+  },
+  {
+    "group": "testPhoneNumbersStay",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Tel. +41 44 668 18 00, 044 668 18 00, 044.668.18.00 oder 0441234567",
+        "expected": "Tel. +41 44 668 18 00, 044 668 18 00, 044.668.18.00 oder 0441234567"
+      }
+    ]
+  },
+  {
+    "group": "testVersionNumbersStay",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Version 2.100.3 ist da",
+        "expected": "Version 2.100.3 ist da"
+      },
+      {
+        "input": "0.250 Liter",
+        "expected": "0.250 Liter"
+      }
+    ]
+  },
+  {
+    "group": "testAccountNumbersStay",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "IBAN CH93 0076 2011 6238 5295 7",
+        "expected": "IBAN CH93 0076 2011 6238 5295 7"
+      },
+      {
+        "input": "IBAN DE89 3704 0044 0532 0130 00",
+        "expected": "IBAN DE89 3704 0044 0532 0130 00"
+      },
+      {
+        "input": "AHV 756.1234.5678.97",
+        "expected": "AHV 756.1234.5678.97"
+      },
+      {
+        "input": "Konto 235.123.456",
+        "expected": "Konto 235.123.456"
+      },
+      {
+        "input": "Kontonummer: 235.123.456",
+        "expected": "Kontonummer: 235.123.456"
+      },
+      {
+        "input": "Konto-Nr. 235.123.456",
+        "expected": "Konto-Nr. 235.123.456"
+      },
+      {
+        "input": "Kundennummer 100.200.300",
+        "expected": "Kundennummer 100.200.300"
+      },
+      {
+        "input": "Postkonto 80-2-2",
+        "expected": "Postkonto 80-2-2"
+      }
+    ]
+  },
+  {
+    "group": "testEnglishKeepsNumbersAndQuotes",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "We sold 1.250 units and he said \"great\" to the whole team today.",
+        "expected": "We sold 1.250 units and he said \"great\" to the whole team today."
+      }
+    ]
+  },
+  {
+    "correctTerms": false,
+    "group": "testPostProcessorEndsWithTheSwissStep",
+    "removeFillers": false,
+    "rule": "pipeline",
+    "swiss": true,
+    "cases": [
+      {
+        "input": "Die Straße ist groß.",
+        "expected": "Die Strasse ist gross."
+      }
+    ]
+  },
+  {
+    "group": "testMeetingSummaryGetsTheSwissStep",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Zusammenfassung\nDie Straße vor dem Schulhaus wird für 12.500 Franken saniert, der Parkplatz kostet CHF 4,50.\n\nTo-dos\n- Anna: Offerte für das „Velo-Projekt“ einholen (bis Freitag)",
+        "expected": "Zusammenfassung\nDie Strasse vor dem Schulhaus wird für 12’500 Franken saniert, der Parkplatz kostet CHF 4.50.\n\nTo-dos\n- Anna: Offerte für das «Velo-Projekt» einholen (bis Freitag)"
+      },
+      {
+        "input": "Summary\nThe school road is renovated for 12.500 francs and we said \"fine\" to it.\n\nTo-dos\n- Anna: get the offer (by Friday)",
+        "expected": "Summary\nThe school road is renovated for 12.500 francs and we said \"fine\" to it.\n\nTo-dos\n- Anna: get the offer (by Friday)"
+      }
+    ]
+  },
+  {
+    "group": "Amounts in non-German sentences",
+    "rule": "swiss",
+    "cases": [
+      {
+        "input": "Please remit CHF 12500,50 immediately.",
+        "expected": "Please remit CHF 12500,50 immediately."
+      },
+      {
+        "input": "Kindly remit CHF 12500,50 promptly.",
+        "expected": "Kindly remit CHF 12500,50 promptly."
+      },
+      {
+        "input": "Veuillez régler CHF 12500,50 avant vendredi.",
+        "expected": "Veuillez régler CHF 12500,50 avant vendredi."
+      }
+    ]
+  }
+]

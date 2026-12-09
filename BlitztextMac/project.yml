@@ -11,8 +11,8 @@ settings:
     SWIFT_VERSION: "5.10"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ONLY_ACTIVE_ARCH: NO
-    MARKETING_VERSION: "1.19"
-    CURRENT_PROJECT_VERSION: "53"
+    MARKETING_VERSION: "1.20"
+    CURRENT_PROJECT_VERSION: "54"
     # In-app updates for installs outside Jamf (Sparkle). The feed is the appcast of the
     # latest public GitHub release; the key is the public half of the signing key.
     SPARKLE_FEED_URL: "https://github.com/cmagnussen/blitztext-app/releases/latest/download/appcast.xml"
@@ -29,7 +29,7 @@ packages:
     exactVersion: 0.18.0
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio.git
-    exactVersion: 0.17.4
+    exactVersion: 0.18.6
   # Local language models (MLX, Apple Silicon only). mlx-swift and swift-transformers
   # are pinned to the versions mlx-swift-lm and WhisperKit already resolve, so they add
   # no second copy; they are listed to import MLX (memory limits) and Tokenizers.
@@ -107,19 +107,24 @@ targets:
       - path: Tests
       # Pure logic is compiled directly into the test bundle, so tests need no host app.
       - path: Services/TranscriptPostProcessor.swift
+      - path: Services/WhisperSmallRetirement.swift
       - path: ../BlitztextShared/Support/SwissSpelling.swift
       - path: ../BlitztextShared/Support/DictionaryTransfer.swift
       - path: Services/InsertionFitter.swift
       - path: Services/WebsiteHost.swift
       - path: Services/TranscriptParagraphService.swift
       - path: Services/ClipboardPasteService.swift
+      - path: Services/ReturnAfterPaste.swift
       - path: Services/MeetingSummaryClipboard.swift
       - path: Features/Meeting/SummaryDisplay.swift
       - path: ../BlitztextShared/Transcription/HallucinationFilter.swift
+      - path: ../BlitztextShared/Transcription/SilenceTrimmer.swift
+      - path: ../BlitztextShared/Transcription/WhisperOutput.swift
       - path: ../BlitztextShared/Transcription/SpokenEmailAddress.swift
       - path: ../BlitztextShared/Transcription/SpokenTime.swift
       - path: ../BlitztextShared/Transcription/SpokenNumbers.swift
       - path: ../BlitztextShared/Transcription/HuggingFaceAccess.swift
+      - path: ../BlitztextShared/Transcription/ParakeetScriptHint.swift
       - path: Services/ShortcutModifiers.swift
       - path: ../BlitztextShared/AI/InventedDeadlineFilter.swift
       - path: ../BlitztextShared/AI/AIStepFailed.swift
@@ -129,6 +134,8 @@ targets:
       - path: ../BlitztextShared/Meeting/EchoFilter.swift
       - path: Services/LocalLanguageModel/LocalModelCatalog.swift
       - path: Services/AudioPadding.swift
+      - path: Services/CohereLanguage.swift
+      - path: Services/SpeechModelRecommendation.swift
       - path: Services/MicrophoneSelection.swift
       - path: Services/PCMRecordingWriter.swift
       - path: Features/RecordingIndicator/RecordingIndicatorInteraction.swift
@@ -148,9 +155,11 @@ targets:
       # Own modes: model, mode type, rules, shortcut ids, history entries.
       - path: ../BlitztextShared/Modes/CustomMode.swift
       - path: Features/Workflows/WorkflowType.swift
+      - path: Features/Workflows/WorkflowProtocol.swift
       - path: Features/Settings/ModeRules.swift
       - path: Services/KeyCombo.swift
       - path: Services/HotkeyIDs.swift
+      - path: Services/HotkeyService.swift
       - path: Services/CustomModeFile.swift
       - path: Services/TranscriptHistoryStore.swift
       - path: Services/KeychainService.swift
@@ -158,6 +167,7 @@ targets:
       - path: Services/BlitztextInstallLocationService.swift
       - path: Services/SealedStoreFiles.swift
       - path: ../BlitztextShared/Meeting/MeetingStore.swift
+      - path: ../BlitztextShared/Meeting/MeetingMarkdown.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.blitztext.mac.tests

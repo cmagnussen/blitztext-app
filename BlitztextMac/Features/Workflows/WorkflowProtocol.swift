@@ -57,14 +57,18 @@ struct AppSettings: Codable {
     /// Where Blitztext+, $%&! and :) run their AI step. Transcription is always local.
     var rewriteEngine: TextRewriter.Engine = .automatic
     var selectedLocalTranscriptionModelName: String = LocalTranscriptionService.initialModelName
-    var hasAutoSelectedFastLocalModel: Bool = false
-    /// The one-time switch from Whisper Small to Parakeet Ultra for Macs without a model ran.
-    var hasCheckedParakeetDefault: Bool = false
+    /// Whisper Small left in 1.20; the one-time switch to Parakeet Ultra ran
+    /// (`WhisperSmallRetirement`).
+    var hasRetiredWhisperSmall: Bool = false
+    /// The menu says once that Parakeet Ultra replaced Whisper Small, until "OK".
+    var showsWhisperSmallNotice: Bool = false
     /// Macs that already had a model when the setup assistant arrived were marked as set up.
     var hasMigratedToSetupAssistant: Bool = false
     /// Optional shortcuts per workflow (keyed by `WorkflowType.rawValue`) for non-Apple keyboards.
     /// The only shortcut an own mode can have.
     var customHotkeys: [String: KeyCombo] = [:]
+    /// Opt-in by workflow raw value, including custom mode IDs.
+    var pressReturnAfterInsert: [String: Bool] = [:]
     var restoreClipboardAfterPaste: Bool = true
     var correctCustomTermsEnabled: Bool = true
     var removeFillerWordsEnabled: Bool = true
@@ -98,13 +102,11 @@ struct AppSettings: Codable {
     init(
         hotkeyMode: HotkeyMode = .hold,
         hasSeenOnboarding: Bool = false,
-        selectedLocalTranscriptionModelName: String = LocalTranscriptionService.initialModelName,
-        hasAutoSelectedFastLocalModel: Bool = false
+        selectedLocalTranscriptionModelName: String = LocalTranscriptionService.initialModelName
     ) {
         self.hotkeyMode = hotkeyMode
         self.hasSeenOnboarding = hasSeenOnboarding
         self.selectedLocalTranscriptionModelName = selectedLocalTranscriptionModelName
-        self.hasAutoSelectedFastLocalModel = hasAutoSelectedFastLocalModel
     }
 
     enum CodingKeys: String, CodingKey {
@@ -112,10 +114,11 @@ struct AppSettings: Codable {
         case hasSeenOnboarding
         case rewriteEngine
         case selectedLocalTranscriptionModelName
-        case hasAutoSelectedFastLocalModel
-        case hasCheckedParakeetDefault
+        case hasRetiredWhisperSmall
+        case showsWhisperSmallNotice
         case hasMigratedToSetupAssistant
         case customHotkeys
+        case pressReturnAfterInsert
         case restoreClipboardAfterPaste
         case correctCustomTermsEnabled
         case removeFillerWordsEnabled
@@ -143,13 +146,11 @@ struct AppSettings: Codable {
             String.self,
             forKey: .selectedLocalTranscriptionModelName
         ) ?? LocalTranscriptionService.initialModelName
-        hasAutoSelectedFastLocalModel = try container.decodeIfPresent(
-            Bool.self,
-            forKey: .hasAutoSelectedFastLocalModel
-        ) ?? false
-        hasCheckedParakeetDefault = try container.decodeIfPresent(Bool.self, forKey: .hasCheckedParakeetDefault) ?? false
+        hasRetiredWhisperSmall = try container.decodeIfPresent(Bool.self, forKey: .hasRetiredWhisperSmall) ?? false
+        showsWhisperSmallNotice = try container.decodeIfPresent(Bool.self, forKey: .showsWhisperSmallNotice) ?? false
         hasMigratedToSetupAssistant = try container.decodeIfPresent(Bool.self, forKey: .hasMigratedToSetupAssistant) ?? false
         customHotkeys = (try? container.decodeIfPresent([String: KeyCombo].self, forKey: .customHotkeys)) ?? [:]
+        pressReturnAfterInsert = (try? container.decodeIfPresent([String: Bool].self, forKey: .pressReturnAfterInsert)) ?? [:]
         restoreClipboardAfterPaste = try container.decodeIfPresent(Bool.self, forKey: .restoreClipboardAfterPaste) ?? true
         correctCustomTermsEnabled = try container.decodeIfPresent(Bool.self, forKey: .correctCustomTermsEnabled) ?? true
         removeFillerWordsEnabled = try container.decodeIfPresent(Bool.self, forKey: .removeFillerWordsEnabled) ?? true
@@ -172,6 +173,14 @@ struct AppSettings: Codable {
         customHotkeys[type.rawValue]
     }
 
+    func pressesReturn(for type: WorkflowType) -> Bool {
+        pressReturnAfterInsert[type.rawValue] == true
+    }
+
+    mutating func setPressesReturn(_ enabled: Bool, for type: WorkflowType) {
+        pressReturnAfterInsert[type.rawValue] = enabled ? true : nil
+    }
+
     /// Own shortcuts of the modes that exist; a deleted own mode's leftovers do not register.
     var resolvedCustomHotkeys: [WorkflowType: KeyCombo] {
         CustomModeLinks.resolvedHotkeys(customHotkeys, modes: customModes)
@@ -190,6 +199,7 @@ struct AppSettings: Codable {
         CustomModeLinks.delete(id: id, modes: &modes, hotkeys: &hotkeys, appRules: &appRules, websiteRules: &websiteRules)
         customModes = modes
         customHotkeys = hotkeys
+        pressReturnAfterInsert.removeValue(forKey: id)
         appModeRules = appRules
         websiteModeRules = websiteRules
     }
@@ -201,6 +211,8 @@ struct AppSettings: Codable {
         var websiteRules = websiteModeRules
         CustomModeLinks.removeOrphans(modes: customModes, hotkeys: &hotkeys, appRules: &appRules, websiteRules: &websiteRules)
         customHotkeys = hotkeys
+        let knownModes = Set(WorkflowType.builtIn.map(\.rawValue) + customModes.map(\.id))
+        pressReturnAfterInsert = pressReturnAfterInsert.filter { knownModes.contains($0.key) }
         appModeRules = appRules
         websiteModeRules = websiteRules
     }

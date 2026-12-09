@@ -42,6 +42,62 @@ enum FocusedFieldReader {
         bundleID.map(browserBundleIDs.contains) ?? false
     }
 
+    struct InsertionSnapshot: Equatable {
+        let value: String
+        let selection: NSRange
+
+        func inserting(_ text: String) -> InsertionSnapshot? {
+            let original = value as NSString
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  selection.location >= 0, selection.location <= original.length,
+                  selection.length >= 0, selection.length <= original.length - selection.location else { return nil }
+            let replacement = original.replacingCharacters(in: selection, with: text)
+            // A selection that was only cleared could otherwise look like this paste.
+            guard replacement != value else { return nil }
+            return InsertionSnapshot(
+                value: replacement,
+                selection: NSRange(location: selection.location + text.utf16.count, length: 0)
+            )
+        }
+    }
+
+    struct InsertionField {
+        let value: String?
+        let selection: NSRange?
+        let role: String?
+
+        var snapshot: InsertionSnapshot? {
+            guard let value, let selection else { return nil }
+            return InsertionSnapshot(value: value, selection: selection)
+        }
+
+        var isTextField: Bool {
+            role == kAXTextFieldRole || role == kAXTextAreaRole
+        }
+    }
+
+    /// Browsers can expose focus and a text role even when the value or caret is unavailable.
+    static func insertionField(
+        pid: pid_t, bundleID: String?
+    ) -> (element: AXUIElement, field: InsertionField)? {
+        guard prepare() else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        enableWebAccessibility(app, bundleID: bundleID)
+        guard let focused = element(app, kAXFocusedUIElementAttribute),
+              !isSecure(focused) else { return nil }
+        let selection = selectedRange(focused).map { NSRange(location: $0.location, length: $0.length) }
+        return (focused, InsertionField(
+            value: string(focused, kAXValueAttribute),
+            selection: selection,
+            role: role(focused)
+        ))
+    }
+
+    static func isStillFocused(_ expected: AXUIElement, in pid: pid_t) -> Bool {
+        guard let focused = element(AXUIElementCreateApplication(pid), kAXFocusedUIElementAttribute) else { return false }
+        return CFEqual(focused, expected)
+    }
+
     /// Text around the cursor in the focused field of `pid`, or nil when the field is a
     /// password field, has no readable text or does not report a cursor.
     static func field(pid: pid_t, bundleID: String?) -> FocusedField? {
@@ -80,6 +136,14 @@ enum FocusedFieldReader {
         /// another field differs in role or place.
         func isSameField(as other: FocusSpot) -> Bool {
             CFEqual(element, other.element) || (role == other.role && position == other.position)
+        }
+
+        /// A multi-line text area (`AXTextArea`), where a trailing space is wanted. Forms,
+        /// search boxes and address bars are `AXTextField` or `AXComboBox`, and any role not
+        /// known to be multi-line counts as not: a missing space costs less than a wrong one.
+        /// Taken from the read at the end of the recording, never from the focus check.
+        var isMultiLine: Bool {
+            role == kAXTextAreaRole
         }
     }
 

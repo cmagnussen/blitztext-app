@@ -108,6 +108,10 @@ struct MenuBarView: View {
                     )
                 }
 
+                if appState.appSettings.showsWhisperSmallNotice {
+                    whisperSmallNotice
+                }
+
                 if appState.offersTranscriptInstead, let last = appState.lastInsertion {
                     NoticeRow(
                         icon: "arrow.uturn.backward",
@@ -262,6 +266,35 @@ struct MenuBarView: View {
         }
     }
 
+    /// Once after the update that removed Whisper Small, for people who dictated with it.
+    private var whisperSmallNotice: some View {
+        let base = "Whisper Small gibt es nicht mehr. Blitztext erkennt jetzt mit Parakeet Ultra, genauer und schneller."
+        let missing = !appState.selectedLocalModelIsInstalled && !appState.isDownloadingLocalModel
+        let detail: String
+        if let progress = appState.localModelDownloadProgress {
+            detail = base.appendingSentence("Parakeet Ultra wird geladen (\(Int(progress * 100)) %).")
+        } else if missing {
+            detail = base.appendingSentence("Parakeet Ultra ist noch nicht geladen.")
+        } else {
+            detail = base
+        }
+        return NoticeRow(
+            icon: "waveform",
+            title: "Parakeet Ultra statt Whisper Small",
+            detail: detail,
+            actionTitle: missing ? "Laden" : "OK",
+            action: {
+                if missing {
+                    appState.installSelectedLocalModel()
+                } else {
+                    appState.dismissWhisperSmallNotice()
+                }
+            },
+            secondaryTitle: missing ? "Sp\u{00E4}ter" : nil,
+            secondaryAction: missing ? { appState.dismissWhisperSmallNotice() } : nil
+        )
+    }
+
     private var setupHero: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Einrichtung n\u{00F6}tig")
@@ -383,25 +416,11 @@ struct MenuBarView: View {
                 Spacer(minLength: 0)
             }
 
-            HStack(spacing: 8) {
-                Text("Modell")
-                    .font(.ui(12))
-                    .foregroundStyle(.secondary)
-
-                Picker("", selection: Binding(
-                    get: { appState.selectedLocalModelName },
-                    set: { appState.appSettings.selectedLocalTranscriptionModelName = $0 }
-                )) {
-                    ForEach(modelOptions) { model in
-                        Text(model.pickerLabel)
-                            .tag(model.id)
-                    }
-                }
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-                .controlSize(.small)
-                .disabled(appState.isDownloadingLocalModel)
-            }
+            SpeechModelMenu(
+                options: modelOptions,
+                selected: appState.selectedLocalModelName,
+                disabled: appState.isDownloadingLocalModel
+            ) { appState.appSettings.selectedLocalTranscriptionModelName = $0 }
 
             if let progress = appState.localModelDownloadProgress {
                 VStack(alignment: .leading, spacing: 4) {
@@ -541,7 +560,7 @@ struct MenuBarView: View {
                     .fixedSize()
             }
             .buttonStyle(.glassAction)
-            .help("Sprachmemo oder WhatsApp-Sprachnachricht transkribieren. Du kannst Dateien auch auf das Blitztext-Symbol im Finder ziehen.")
+            .help("Sprachmemo oder WhatsApp-Sprachnachricht transkribieren. Du kannst Dateien auch auf das Blitztext-Symbol im Finder ziehen. Aufnahmen mit mehreren Personen wertet \u{201E}Meetings\u{201C} aus.")
 
             Button {
                 appState.page = .history
@@ -786,5 +805,178 @@ private struct FittingScrollView<Content: View>: View {
         content
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+    }
+}
+
+/// The speech model choice on the main page: the chosen model, and on a click every model
+/// with bars for accuracy and speed and a star on the one recommended for this Mac. A plain
+/// pop-up menu cannot draw bars, so the list opens inside the card.
+struct SpeechModelMenu: View {
+    let options: [LocalTranscriptionModel]
+    let selected: String
+    var disabled = false
+    let select: (String) -> Void
+
+    /// Snapshots draw the list open.
+    static var debugStartsOpen = false
+    @State private var isOpen = SpeechModelMenu.debugStartsOpen
+
+    private static let barWidth: CGFloat = 46
+
+    private var selectedModel: LocalTranscriptionModel? {
+        options.first { $0.id == LocalTranscriptionService.normalizedModelName(selected) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) { isOpen.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    Text("Modell")
+                        .font(.ui(12))
+                        .foregroundStyle(.secondary)
+                    Text(selectedModel?.displayName ?? LocalTranscriptionModel.displayName(for: selected))
+                        .font(.ui(12, .medium))
+                        .lineLimit(1)
+                    if selectedModel?.isRecommended == true {
+                        recommendationStar
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                        .font(.ui(10, .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(BlitztextTheme.inset, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(disabled)
+            .accessibilityLabel("Modell: \(selectedModel?.displayName ?? selected)")
+            .accessibilityHint(isOpen ? "Liste schlie\u{00DF}en" : "Alle Modelle zeigen")
+
+            if isOpen && !disabled {
+                list
+            }
+        }
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 10) {
+                Spacer(minLength: 0)
+                columnTitle("Genauigkeit")
+                columnTitle("Tempo")
+            }
+            .padding(.horizontal, 8)
+
+            ForEach(options) { model in
+                row(model)
+            }
+
+            if options.contains(where: { $0.id != ParakeetTranscriber.modelName }) {
+                Text(SpeechModelRecommendation.meetingNote)
+                    .font(.ui(10.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+            }
+        }
+    }
+
+    private func columnTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.ui(9.5))
+            .foregroundStyle(.secondary)
+            .frame(width: Self.barWidth, alignment: .leading)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    private func row(_ model: LocalTranscriptionModel) -> some View {
+        let isSelected = model.id == LocalTranscriptionService.normalizedModelName(selected)
+        let rating = model.rating
+        return Button {
+            select(model.id)
+            withAnimation(.easeInOut(duration: 0.15)) { isOpen = false }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark")
+                    .font(.ui(10, .bold))
+                    .foregroundStyle(BlitztextTheme.accent)
+                    .opacity(isSelected ? 1 : 0)
+                    .frame(width: 12)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
+                        Text(model.displayName)
+                            .font(.ui(12, isSelected ? .semibold : .regular))
+                            .lineLimit(1)
+                        if model.isRecommended {
+                            recommendationStar
+                        }
+                    }
+                    if let note = note(for: model) {
+                        Text(note)
+                            .font(.ui(10))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 4)
+                bar(rating?.accuracy)
+                bar(rating?.speed)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(isSelected ? BlitztextTheme.tonal : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText(model, rating: rating))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func note(for model: LocalTranscriptionModel) -> String? {
+        switch (model.isRecommended, model.isInstalled) {
+        case (true, true): return SpeechModelRecommendation.label
+        case (true, false): return "\(SpeechModelRecommendation.label), nicht installiert"
+        case (false, false): return "Nicht installiert"
+        case (false, true): return nil
+        }
+    }
+
+    private var recommendationStar: some View {
+        Image(systemName: "star.fill")
+            .font(.ui(9.5))
+            .foregroundStyle(BlitztextTheme.accent)
+            .help(SpeechModelRecommendation.label)
+            .accessibilityLabel(SpeechModelRecommendation.label)
+    }
+
+    @ViewBuilder
+    private func bar(_ value: Double?) -> some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(BlitztextTheme.inset)
+            if let value {
+                Capsule()
+                    .fill(BlitztextTheme.accent)
+                    .frame(width: Self.barWidth * min(max(value, 0), 1))
+            }
+        }
+        .frame(width: Self.barWidth, height: 4)
+    }
+
+    private func accessibilityText(_ model: LocalTranscriptionModel, rating: LocalModelRating?) -> String {
+        var parts = [model.displayName]
+        if let note = note(for: model) { parts.append(note) }
+        if let rating {
+            parts.append("Genauigkeit \(Int((rating.accuracy * 10).rounded())) von 10")
+            parts.append("Tempo \(Int((rating.speed * 10).rounded())) von 10")
+        }
+        return parts.joined(separator: ", ")
     }
 }

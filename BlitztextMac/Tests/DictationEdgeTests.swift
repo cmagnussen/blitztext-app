@@ -2,34 +2,31 @@ import AVFoundation
 import XCTest
 
 final class HallucinationFilterTests: XCTestCase {
-    func testCreditsAreAlwaysInvented() {
-        XCTAssertTrue(HallucinationFilter.isCredit("Untertitel im Auftrag des ZDF, 2021"))
-        XCTAssertTrue(HallucinationFilter.isCredit("Untertitel der Amara.org-Community"))
-        XCTAssertTrue(HallucinationFilter.isCredit("Thanks for watching!"))
-        XCTAssertFalse(HallucinationFilter.isCredit("Vielen Dank."))
-        XCTAssertFalse(HallucinationFilter.isCredit("1234"))
-    }
-
-    /// Review of #68: a cough or click of 0.15 to 0.3 s passes the speech check, and Whisper
-    /// wrote "Thank you." on it again. Said with real speech, the phrase stays.
-    func testDoubtfulPhraseOnlyCountsWithHardlyAnySpeech() {
-        XCTAssertTrue(HallucinationFilter.isInvented("Thank you.", longestVoicedRun: 0.2))
-        XCTAssertTrue(HallucinationFilter.isInvented("Vielen Dank.", longestVoicedRun: 0.25))
-        XCTAssertFalse(HallucinationFilter.isInvented("Vielen Dank.", longestVoicedRun: 0.9))
-        XCTAssertFalse(HallucinationFilter.isInvented("Danke, bis morgen", longestVoicedRun: 0.2))
-        XCTAssertTrue(HallucinationFilter.isInvented("Untertitel im Auftrag des ZDF, 2021", longestVoicedRun: 5))
-        XCTAssertFalse(HallucinationFilter.isInvented("", longestVoicedRun: 0))
-    }
-
-    /// Review of #69: Whisper's invented phrase on a cough or click counts as no speech, so a
-    /// short recording goes instead of being kept as "Aufnahme ohne Text"; real text stays.
-    func testWhisperTextOnHardlyAnySpeechCountsAsNoSpeech() {
-        XCTAssertNil(HallucinationFilter.whisperText("Thank you.", longestVoicedRun: 0.2))
-        XCTAssertNil(HallucinationFilter.whisperText("Untertitel im Auftrag des ZDF, 2021", longestVoicedRun: 0.2))
-        // Speech under the credit: no text, but not "no speech", so the recording is kept.
-        XCTAssertEqual(HallucinationFilter.whisperText("Untertitel im Auftrag des ZDF, 2021", longestVoicedRun: 5), "")
-        XCTAssertEqual(HallucinationFilter.whisperText("Vielen Dank.", longestVoicedRun: 0.9), "Vielen Dank.")
-        XCTAssertEqual(HallucinationFilter.whisperText("Bis morgen.", longestVoicedRun: 0.2), "Bis morgen.")
+    func testRecognitionTextCases() throws {
+        struct Example: Decodable {
+            let rule: String
+            let input: String
+            let voicedSeconds: Double?
+            let flag: Bool?
+            let expected: String?
+        }
+        let cases = try loadTextFixture([Example].self, "recognition/cleanup")
+        XCTAssertFalse(cases.isEmpty)
+        for row in cases {
+            switch row.rule {
+            case "isCredit":
+                XCTAssertEqual(HallucinationFilter.isCredit(row.input), try XCTUnwrap(row.flag), row.input)
+            case "isInvented":
+                let run = try XCTUnwrap(row.voicedSeconds)
+                XCTAssertEqual(HallucinationFilter.isInvented(row.input, longestVoicedRun: run), try XCTUnwrap(row.flag), row.input)
+            case "whisperText":
+                let run = try XCTUnwrap(row.voicedSeconds)
+                XCTAssertEqual(HallucinationFilter.whisperText(row.input, longestVoicedRun: run), row.expected, row.input)
+            case "removingTrailingCredits":
+                XCTAssertEqual(HallucinationFilter.removingTrailingCredits(row.input), try XCTUnwrap(row.expected), row.input)
+            default: XCTFail(row.rule)
+            }
+        }
     }
 
     func testMeasuresVoicedAudio() {
@@ -155,68 +152,12 @@ final class HallucinationFilterTests: XCTestCase {
         try file.write(from: buffer)
     }
 
-    func testRemovesTrailingCredits() {
-        XCTAssertEqual(
-            HallucinationFilter.removingTrailingCredits("Wir sehen uns morgen. Untertitel im Auftrag des ZDF, 2021."),
-            "Wir sehen uns morgen."
-        )
-        XCTAssertEqual(
-            HallucinationFilter.removingTrailingCredits("Bis morgen! Untertitel der Amara.org-Community"),
-            "Bis morgen!"
-        )
-        XCTAssertEqual(HallucinationFilter.removingTrailingCredits("Danke fürs Zuschauen!"), "")
-        XCTAssertEqual(
-            HallucinationFilter.removingTrailingCredits("Die Untertitel im Auftrag des ZDF sind gut."),
-            "Die Untertitel im Auftrag des ZDF sind gut."
-        )
-    }
+
 }
 
 final class InsertionFitterTests: XCTestCase {
-    func testAddsSpaceBetweenWords() {
-        XCTAssertEqual(InsertionFitter.fit("Und dann los.", before: "Wir starten", after: ""), " und dann los.")
-        XCTAssertEqual(InsertionFitter.fit("Weiter geht's.", before: "Fertig.", after: ""), " Weiter geht's.")
-        XCTAssertEqual(InsertionFitter.fit("Hallo", before: "Text ", after: ""), "Hallo")
-    }
-
-    /// "Regel.Keine Regel.": capital and no space is what a read gives that does not show
-    /// the previous sentence yet (why the field is read again when the recording ends).
-    func testCapitalAndNoSpaceComeFromAStaleRead() {
-        XCTAssertEqual(InsertionFitter.fit("Keine Regel.", before: "", after: ""), "Keine Regel.")
-        XCTAssertEqual(InsertionFitter.fit("Keine Regel.", before: "Leider auch keine Regel.", after: ""), " Keine Regel.")
-    }
-
-    func testCapitalizesAtSentenceStart() {
-        XCTAssertEqual(InsertionFitter.fit("danke dir.", before: "", after: ""), "Danke dir.")
-        XCTAssertEqual(InsertionFitter.fit("danke dir.", before: "Hallo Anna,\n", after: ""), "Danke dir.")
-        XCTAssertEqual(InsertionFitter.fit("danke dir.", before: "Gut so! ", after: ""), "Danke dir.")
-    }
-
-    func testKeepsNounsAndPolitePronounsMidSentence() {
-        XCTAssertEqual(InsertionFitter.fit("Montag passt.", before: "Ich glaube,", after: ""), " Montag passt.")
-        XCTAssertEqual(InsertionFitter.fit("Sie kommen.", before: "Ich hoffe,", after: ""), " Sie kommen.")
-        XCTAssertEqual(InsertionFitter.fit("I agree.", before: "Honestly,", after: ""), " I agree.")
-        XCTAssertEqual(InsertionFitter.fit("API läuft.", before: "Die", after: ""), " API läuft.")
-    }
-
-    func testDropsPeriodWhereTheSentenceGoesOn() {
-        XCTAssertEqual(InsertionFitter.fit("Das Angebot.", before: "Ich schicke dir ", after: " morgen früh."), "das Angebot")
-        XCTAssertEqual(InsertionFitter.fit("Ich komme.", before: "", after: "."), "Ich komme")
-        XCTAssertEqual(InsertionFitter.fit("Siehe Liste usw.", before: "", after: " weiter"), "Siehe Liste usw.")
-    }
-
-    func testAddsSpaceBeforeFollowingWord() {
-        XCTAssertEqual(InsertionFitter.fit("Hallo", before: "", after: "Welt"), "Hallo ")
-        XCTAssertEqual(InsertionFitter.fit("Hallo", before: "", after: " Welt"), "Hallo")
-    }
-
-    func testRespectsBracketsQuotesAndDashes() {
-        XCTAssertEqual(InsertionFitter.fit("Siehe oben", before: "(", after: ")"), "Siehe oben")
-        XCTAssertEqual(InsertionFitter.fit("Zitat", before: "Er sagte „", after: ""), "Zitat")
-        XCTAssertEqual(InsertionFitter.fit("Zitat", before: "Er sagte \"", after: ""), "Zitat")
-        XCTAssertEqual(InsertionFitter.fit("Weiter", before: "\"Ende\"", after: ""), " Weiter")
-        XCTAssertEqual(InsertionFitter.fit("Und weiter", before: "gut -", after: ""), " und weiter")
-        XCTAssertEqual(InsertionFitter.fit("Mail", before: "E-", after: ""), "Mail")
+    func testSharedCases() throws {
+        try assertTextFixtures("InsertionFitter")
     }
 }
 

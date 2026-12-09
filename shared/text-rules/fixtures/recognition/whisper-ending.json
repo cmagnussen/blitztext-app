@@ -1,0 +1,126 @@
+{
+  "about": "Measured with WhisperKit 0.18, Large v3 Turbo (plain build) and the options of Blitztext 1.19 on German recordings with thinking pauses: synthetic voices and FLEURS de test clips (CC BY 4.0) joined with 2 to 4 s pauses. Speech regions are the runs above the speech level measured in each recording (with the 0.3 s padding of the Mac); segments are what Whisper returned, window is WhisperKit's seek.",
+  "endings": [
+    {
+      "name": "Thank you on the silence after the last sentence",
+      "speech": [[0.3, 2.49], [5.1, 7.68], [11.31, 13.86]],
+      "duration": 17.31,
+      "segments": [
+        {"text": " Ich habe heute mit dem Team gesprochen.", "start": 0.0, "end": 2.28, "window": 0},
+        {"text": " Wir wollen das Projekt nächste Woche starten.", "start": 4.62, "end": 7.62, "window": 0},
+        {"text": " Bitte schick mir bis Freitag die Unterlagen.", "start": 10.92, "end": 13.66, "window": 0},
+        {"text": " Thank you.", "start": 13.66, "end": 17.0, "window": 218560}
+      ],
+      "expected": " Ich habe heute mit dem Team gesprochen. Wir wollen das Projekt nächste Woche starten. Bitte schick mir bis Freitag die Unterlagen."
+    },
+    {
+      "name": "Russian closing line on room noise",
+      "speech": [[0.3, 2.49], [4.65, 5.58], [5.67, 6.3], [6.39, 6.72], [8.91, 11.07], [13.26, 13.71]],
+      "duration": 18.2,
+      "segments": [
+        {"text": " Der Termin mit dem Kunden ist verschoben.", "start": 0.0, "end": 2.4, "window": 0},
+        {"text": " Neuer Termin ist Mittwoch um 10.", "start": 4.7, "end": 6.58, "window": 0},
+        {"text": " Bitte trag das in den Kalender ein.", "start": 8.4, "end": 11.0, "window": 0},
+        {"text": " Danke.", "start": 12.82, "end": 13.58, "window": 0},
+        {"text": " Продолжение следует...", "start": 13.58, "end": 17.9, "window": 217280}
+      ],
+      "expected": " Der Termin mit dem Kunden ist verschoben. Neuer Termin ist Mittwoch um 10. Bitte trag das in den Kalender ein. Danke."
+    },
+    {
+      "name": "A lone period in the last window",
+      "speech": [[1.5, 5.4], [25.0, 30.3]],
+      "duration": 51.7,
+      "segments": [
+        {"text": " Demzufolge wurde der Bleistift nach seiner Erfindung vielen Menschen ein guter Freund.", "start": 1.56, "end": 5.38, "window": 0},
+        {"text": " Mischen Sie die zwei Trockenpulver zusammen.", "start": 25.08, "end": 30.24, "window": 401280},
+        {"text": ".", "start": 49.7, "end": 51.7, "window": 795200}
+      ],
+      "expected": " Demzufolge wurde der Bleistift nach seiner Erfindung vielen Menschen ein guter Freund. Mischen Sie die zwei Trockenpulver zusammen."
+    },
+    {
+      "name": "A spoken thank-you stays",
+      "speech": [[0.3, 2.6], [4.0, 4.7]],
+      "duration": 5.3,
+      "segments": [
+        {"text": " Ich habe heute mit dem Team gesprochen.", "start": 0.0, "end": 2.28, "window": 0},
+        {"text": " Thank you.", "start": 3.9, "end": 4.7, "window": 0}
+      ],
+      "expected": " Ich habe heute mit dem Team gesprochen. Thank you."
+    },
+    {
+      "name": "A repeated sentence over silence stays: only known phrases go",
+      "speech": [[0.3, 7.5], [10.0, 18.0]],
+      "duration": 30.7,
+      "segments": [
+        {"text": " Er nannte keine Zeit für die Kürzungen.", "start": 0.3, "end": 7.5, "window": 0},
+        {"text": " In dieser Periode stand die Kirche auf dem Prüfstand.", "start": 10.0, "end": 18.0, "window": 0},
+        {"text": " Er nannte keine Zeit für die Kürzungen.", "start": 22.0, "end": 29.5, "window": 352000}
+      ],
+      "expected": " Er nannte keine Zeit für die Kürzungen. In dieser Periode stand die Kirche auf dem Prüfstand. Er nannte keine Zeit für die Kürzungen."
+    }
+  ],
+  "lowercase": [
+    {
+      "name": "Lowercase style, decoded again with a capital start",
+      "first": " dennoch sollten sie den rat von behörden befolgen alle schilder beachten und insbesondere augenmerk auf sicherheitswarnung richten er nannte keine zahl für die kürzungen sondern sagte sie würden auf der grundlage der wirtschaftsleistung chinas vorgenommen",
+      "start": " Dennoch",
+      "retry": " Dennoch sollten sie den Rat von Behörden befolgen, alle Schilder beachten und insbesondere Augenmerk auf Sicherheitswarnung richten. Er nannte keine Zahl für die Kürzungen, sondern sagte, sie würden auf der Grundlage der Wirtschaftsleistung Chinas vorgenommen.",
+      "accepted": true
+    },
+    {
+      "name": "Lowercase style with a number",
+      "first": " angel 2006 erläutert das kontinuum konzept das eine methode um organisationen zu helfen leistungsfähiger zu werden",
+      "start": " Angel",
+      "retry": " Angel 2006 erläutert das Continuum Konzept als eine Methode um Organisationen zu helfen leistungsfähiger zu werden.",
+      "accepted": true
+    },
+    {
+      "name": "A retry that stops early is not taken",
+      "first": " große gebiete weiter im norden sind ziemlich dünn bevölkert und manche sind fast unbewohnte wildnis",
+      "start": " Große",
+      "retry": " Große Gebiete weiter im Norden.",
+      "accepted": false
+    },
+    {
+      "name": "A retry still in lowercase is not taken",
+      "first": " große gebiete weiter im norden sind ziemlich dünn bevölkert",
+      "start": " Große",
+      "retry": " Große gebiete weiter im norden sind ziemlich dünn bevölkert",
+      "accepted": false
+    },
+    {
+      "name": "A retry that loses a word is not taken",
+      "first": " überweise das geld bitte nicht",
+      "start": " Überweise",
+      "retry": " Überweise das Geld bitte.",
+      "accepted": false
+    },
+    {
+      "name": "Joined words and a changed letter are the same words",
+      "first": " mehrere große fernsehschirme wurden an verschiedenen orten in rom aufgestellt so dass die leute die zeremonie ansehen konnten",
+      "start": " Mehrere",
+      "retry": " Mehrere große Fernsehschirme wurden an verschiedenen Orten in Rom aufgestellt, sodass die Leute die Zeremonie ansehen konnten.",
+      "accepted": true
+    },
+    {
+      "name": "Cased text needs no retry",
+      "first": " Die Höhle befindet sich auf der Spitze eines der Berge nördlich von Mekka.",
+      "start": null
+    },
+    {
+      "name": "A short lowercase answer is no sign of the style",
+      "first": " ja mach das",
+      "start": null
+    },
+    {
+      "name": "A script without case needs no retry",
+      "first": " 我们 明天 开会 讨论 预算",
+      "start": null
+    },
+    {
+      "name": "Lowercase Russian is the same style",
+      "first": " привет как у тебя дела сегодня",
+      "start": " Привет"
+    }
+  ]
+}

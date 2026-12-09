@@ -227,10 +227,11 @@ struct SetupAssistantView: View {
     private var modelName: String { LocalTranscriptionModel.displayName(for: appState.selectedLocalModelName) }
 
     private var modelDetail: String {
-        if modelReady { return "\(modelName) ist installiert." }
+        let recommendation = SpeechModelRecommendation.line(selected: appState.selectedLocalModelName)
+        if modelReady { return "\(modelName) ist installiert. \(recommendation)" }
         let size = LocalModelRating.rating(for: appState.selectedLocalModelName)?.sizeLabel
         let sizeText = size.map { ", \($0)" } ?? ""
-        return "\(modelName)\(sizeText), einmalig. Danach erkennt Blitztext Sprache ohne Internet."
+        return "\(modelName)\(sizeText), einmalig. Danach erkennt Blitztext Sprache ohne Internet. \(recommendation)"
     }
 
     @ViewBuilder

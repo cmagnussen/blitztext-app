@@ -23,4 +23,17 @@ final class FocusSpotTests: XCTestCase {
         XCTAssertFalse(spot(otherObject, "AXTextArea", CGPoint(x: 10, y: 300)).isSameField(as: start))
         XCTAssertFalse(spot(otherObject, "AXButton", CGPoint(x: 10, y: 20)).isSameField(as: start))
     }
+
+    func testOnlyATextAreaIsMultiLine() {
+        // Roles as AppKit reports them (checked with NSTextField, NSSearchField, NSComboBox
+        // and NSTextView); anything not known to be multi-line counts as not.
+        func multi(_ role: String?) -> Bool {
+            FocusedFieldReader.FocusSpot(element: field, role: role, position: nil).isMultiLine
+        }
+        XCTAssertTrue(multi("AXTextArea"))
+        XCTAssertFalse(multi("AXTextField"))
+        XCTAssertFalse(multi("AXComboBox"))
+        XCTAssertFalse(multi("AXWebArea"))
+        XCTAssertFalse(multi(nil))
+    }
 }
