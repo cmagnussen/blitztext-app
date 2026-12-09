@@ -35,6 +35,8 @@ final class AppState {
     /// What the meeting page shows while no meeting runs: the start or the earlier meetings.
     var meetingEntry: MeetingEntry = .archive
     var isPopoverShown = false
+    /// How tall the menu window may be below the menu bar icon, set before each opening.
+    var popoverHeightLimit: CGFloat = PopoverHeightLimit.onMainScreen
     var menuBarStatus: MenuBarStatus = .idle {
         didSet {
             guard oldValue != menuBarStatus else { return }

@@ -174,6 +174,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         )
         NotificationCenter.default.addObserver(
             self,
+            selector: #selector(screenParametersChanged),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
             selector: #selector(chooseAudioFile),
             name: .chooseAudioFile,
             object: nil
@@ -486,6 +492,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func showPopover() {
         guard let button = statusItem.button else { return }
+        updatePopoverHeightLimit()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         appState.isPopoverShown = true
         // A crash may have left a recording; old ones go after 24 hours.
@@ -498,6 +505,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             window.isOpaque = false
             window.backgroundColor = .clear
         }
+    }
+
+    /// The room below the menu bar icon on its screen. A popover taller than that does not
+    /// fit under the icon; macOS then moves it to the side and cuts off its top.
+    private func updatePopoverHeightLimit() {
+        guard let window = statusItem.button?.window, let screen = window.screen else { return }
+        appState.popoverHeightLimit = PopoverHeightLimit.below(window.frame, visibleFrame: screen.visibleFrame)
+    }
+
+    @objc private func screenParametersChanged() {
+        guard popover.isShown else { return }
+        updatePopoverHeightLimit()
     }
 
     nonisolated func popoverDidClose(_ notification: Notification) {

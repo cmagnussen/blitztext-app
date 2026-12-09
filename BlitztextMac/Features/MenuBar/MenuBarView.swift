@@ -42,12 +42,9 @@ struct MenuBarView: View {
     /// Room for the middle of the main page. The popover never grows past the screen:
     /// taller, macOS cut off its top with the header and the settings, and nothing could
     /// scroll there (several "Aufnahme ohne Text" plus many modes on a laptop screen).
+    /// The limit is the room below the menu bar icon on the screen the popover opens on.
     private var mainContentMaxHeight: CGFloat {
-        let screen = NSApp.keyWindow?.screen ?? NSScreen.main
-        let visible = screen?.visibleFrame.height ?? 800
-        // The popover's arrow and its distance to the menu bar and to the bottom edge.
-        let popoverMargin: CGFloat = 40
-        return max(240, visible - headerHeight - footerHeight - popoverMargin)
+        max(160, appState.popoverHeightLimit - headerHeight - footerHeight)
     }
 
     private var mainPage: some View {
@@ -779,32 +776,6 @@ private func errorView(message: String, onRetry: @escaping () -> Void) -> some V
         }
         .buttonStyle(.filledAction)
         .padding(.top, 4)
-    }
-}
-
-/// Shows its content at its own height and scrolls only when that is taller than
-/// `maxHeight`, so a popover sized by its content stays on the screen.
-private struct FittingScrollView<Content: View>: View {
-    let maxHeight: CGFloat
-    @ViewBuilder let content: Content
-
-    @State private var contentHeight: CGFloat = 0
-
-    var body: some View {
-        if contentHeight > maxHeight {
-            ScrollView(.vertical) {
-                measured
-            }
-            .frame(height: maxHeight)
-        } else {
-            measured
-        }
-    }
-
-    private var measured: some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
     }
 }
 
