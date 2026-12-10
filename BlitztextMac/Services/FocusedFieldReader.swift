@@ -42,6 +42,18 @@ enum FocusedFieldReader {
         bundleID.map(browserBundleIDs.contains) ?? false
     }
 
+    /// Terminals expose their whole screen as one text area with the caret always at 0
+    /// (Ghostty, measured 2026-12-10), so a paste never matches the expected text edit.
+    static let terminalBundleIDs: Set<String> = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable",
+        "dev.warp.Warp", "net.kovidgoyal.kitty", "org.alacritty", "io.alacritty", "com.github.wez.wezterm",
+        "co.zeit.hyper", "com.raphaelamorim.rio", "dev.commandline.waveterm", "com.tabby",
+    ]
+
+    static func isTerminal(_ bundleID: String?) -> Bool {
+        bundleID.map(terminalBundleIDs.contains) ?? false
+    }
+
     struct InsertionSnapshot: Equatable {
         let value: String
         let selection: NSRange
@@ -73,6 +85,11 @@ enum FocusedFieldReader {
 
         var isTextField: Bool {
             role == kAXTextFieldRole || role == kAXTextAreaRole
+        }
+
+        /// Only the role: for fields whose text and caret do not describe the paste.
+        var roleOnly: InsertionField {
+            InsertionField(value: nil, selection: nil, role: role)
         }
     }
 
