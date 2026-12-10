@@ -2,7 +2,7 @@
 
 Blitztext has no backend. It does not collect, send or store any data on servers operated by Blitztext or Blackboat.
 
-This page covers the Mac app and, further down, the [iPhone app](#iphone-app). Blitztext is a Blackboat project; the [imprint](https://www.blackboat.com/impressum) names the responsible company, and [Blackboat's privacy policy](https://www.blackboat.com/datenschutz) explains your rights. Questions: blitztext@blackboat.com.
+This page covers the Mac app and, further down, the [iPhone app](#iphone-app). Deutsche Fassung: [Datenschutz](datenschutz.md). Blitztext is a Blackboat project; the [imprint](https://www.blackboat.com/impressum) names the responsible company, and [Blackboat's privacy policy](https://www.blackboat.com/datenschutz) explains your rights. Questions: blitztext@blackboat.com.
 
 ## What Stays On Your Mac
 
@@ -38,7 +38,7 @@ The iPhone app needs no account and talks to no Blitztext or Blackboat server. I
 
 ### What Stays On Your iPhone
 
-- **Audio:** recorded and transcribed on your iPhone with a local model (Parakeet, Whisper or the speech recognition built into iOS). The recording is deleted as soon as its text is done.
+- **Audio:** recorded and transcribed on your iPhone with a local model (Parakeet, Cohere Transcribe 2 Nano, Whisper or the speech recognition built into iOS). The recording is deleted as soon as its text is done. This also applies to dictation inside the keyboard (see below).
 - **Imported audio:** voice memos and voice messages you share with Blitztext are converted and transcribed on your iPhone; the copies are deleted afterwards.
 - **Writing modes with Apple Intelligence:** run on your iPhone.
 - **History (optional):** stored on your iPhone, protected by iOS data protection and shared only between the app and its keyboard, kept as long as you choose (off, 24 hours, 7 days or 30 days; 7 days by default). It is not included in iCloud or computer backups.
@@ -49,18 +49,18 @@ The iPhone app needs no account and talks to no Blitztext or Blackboat server. I
 
 ### Keyboard
 
-By default the Blitztext app records and the keyboard only sends start and stop and inserts the result. For this exchange it needs Full Access. It does not record what you type. It reads the text around the cursor in two cases:
+With "Dictation inside the keyboard" on (see below), the keyboard records by itself in the mode Blitztext. Otherwise, in all other modes, and until the keyboard is ready for its own dictation, the Blitztext app records and the keyboard only sends start and stop and inserts the result. Both need Full Access. The keyboard does not record what you type. It reads the text around the cursor in two cases:
 
 - to insert the result into the field where you started; it keeps that text on your iPhone only for the running dictation.
 - when you turn on "Kontext": then the text around the cursor goes along to the writing mode. With Apple Intelligence it stays on your iPhone; with your own model provider it goes to that provider.
 
 Without a running dictation session, a tap on "Blitztext öffnen" in the keyboard opens the Blitztext app, which then records. "Tastatur jetzt starten" in the app's options gets the keyboard ready without that step.
 
-**Dictation inside the keyboard (Beta, off by default).** If you turn on "Direkt in der Tastatur diktieren" under Optionen > Tastatur, the Blitztext keyboard records itself after you tap "Diktat starten" and turns the speech into text on your iPhone. iOS asks for microphone access for this. The recording never leaves your iPhone and is deleted as soon as the text exists; if a dictation is interrupted, the keyboard or the app deletes the file at the next start. Only while this option is on, Blitztext puts your dictionary and replacements into the storage shared by the app and its keyboard, and removes them when you turn it off. The text goes into the field where you dictated and into the history if the history is on; with the history off, the keyboard stores nothing. Music that is playing pauses during a dictation in the keyboard. For troubleshooting, Blitztext keeps steps and timings without any text; they are only sent if you choose "Feedback senden".
+**Dictation inside the keyboard.** With "Direkt in der Tastatur diktieren" under Optionen > Tastatur (on for new installs, you can turn it off there), the Blitztext keyboard records by itself in the mode Blitztext after you tap "Diktat starten", for up to 60 seconds, and turns the speech into text on your iPhone. iOS asks for microphone access for this and shows the orange dot while the keyboard records. The keyboard uses the speech model the app already downloaded (Parakeet or Cohere Transcribe 2 Nano); the app shares a copy of it with the keyboard, and the keyboard itself downloads nothing. The recording never leaves your iPhone and is deleted as soon as the text exists; if a dictation is interrupted, the keyboard or the app deletes the file at the next start. Only while this option is on, Blitztext puts your dictionary and replacements into the storage shared by the app and its keyboard, and removes them when you turn it off. The text goes into the field where you dictated and into the history if the history is on; with the history off, the keyboard stores nothing. Music that is playing pauses during a dictation in the keyboard. For troubleshooting, Blitztext keeps steps and timings without any text; they are only sent if you choose "Feedback senden".
 
 ### When Data Leaves Your iPhone
 
-- **Model download:** speech models come from Hugging Face (huggingface.co), which sees the request, as with any download. The speech recognition of iOS loads its language data from Apple.
+- **Model download:** speech models come from Hugging Face (huggingface.co), which sees the request, as with any download. Parakeet (about 630 MB) loads when you set up the app or choose it. Cohere Transcribe 2 Nano (about 530 MB) loads only if you choose it under Optionen > Spracherkennung; it comes from one fixed version of a public Core ML export of Cohere Labs' model, and Blitztext checks every file before using it. Blitztext sends no account or sign-in with these downloads (the Nano download also no cookies), and no audio, text or dictionary goes along. The keyboard downloads nothing. The speech recognition of iOS loads its language data from Apple.
 - **Optional model provider:** only if you add your own provider (OpenAI, Anthropic, Google Gemini, Mistral, OpenRouter or an address of your own) and allow it in the app; Blitztext asks before any text goes there. Then, whenever Apple Intelligence does not take over or you chose "Immer Modell-Anbieter", the *text* goes directly from your iPhone to that provider: dictations in the writing modes, meeting transcripts for the summary, the terms in your dictionary and, with "Kontext", the text around the cursor. Audio never does. Your contract and the provider's privacy terms apply. You can withdraw the permission at any time under Optionen > KI-Modi.
 - **Update check:** at most once a day the app asks Apple's App Store whether a newer version exists, to show a notice on the start screen. The request names the app and your region's store, nothing about you or your device beyond what every request carries, such as your IP address.
 - **Feedback:** "Feedback senden" prepares an email to blitztext@blackboat.com with the app version, iOS version, device model and speech model details. You see and can change everything before you send it; the app sends nothing by itself.
