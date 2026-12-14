@@ -98,6 +98,8 @@ struct AppSettings: Codable {
     var hasSeededCustomModes: Bool = false
     /// German as in Germany and Austria, or as in Switzerland and Liechtenstein.
     var germanVariant: GermanVariant = .automatic
+    /// Optional webhook (for example n8n) that receives finished texts. Off by default.
+    var webhook: WebhookSettings = .default
 
     init(
         hotkeyMode: HotkeyMode = .hold,
@@ -135,6 +137,7 @@ struct AppSettings: Codable {
         case customModes
         case hasSeededCustomModes
         case germanVariant
+        case webhook
     }
 
     init(from decoder: Decoder) throws {
@@ -167,6 +170,7 @@ struct AppSettings: Codable {
         customModes = (try? container.decodeIfPresent([CustomMode].self, forKey: .customModes)) ?? []
         hasSeededCustomModes = try container.decodeIfPresent(Bool.self, forKey: .hasSeededCustomModes) ?? false
         germanVariant = (try? container.decodeIfPresent(GermanVariant.self, forKey: .germanVariant)) ?? .automatic
+        webhook = (try? container.decodeIfPresent(WebhookSettings.self, forKey: .webhook)) ?? .default
     }
 
     func customHotkey(for type: WorkflowType) -> KeyCombo? {

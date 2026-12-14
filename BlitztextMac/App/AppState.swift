@@ -75,6 +75,8 @@ final class AppState {
     private(set) var lastInsertion: LastInsertion?
     /// Shown on the main page after "Wortgenau statt KI-Text" could not replace in place.
     var lastInsertionNotice: String?
+    /// Why the last automatic webhook delivery failed; shown in the webhook settings.
+    var lastWebhookFailure: String?
     /// Dictations whose transcription failed; the menu offers them again (`UnfinishedRecordings`).
     var unfinishedRecordings: [UnfinishedRecordings.Item] = []
     private var lastPopoverPasteTarget: PasteTarget?
@@ -243,6 +245,34 @@ final class AppState {
         replaceWithdrawnSpeechModels()
         prewarmLocalTranscriptionIfNeeded()
         upgradeParakeetIfNeeded()
+    }
+
+    // MARK: - Webhook
+
+    /// Sends a finished text to the webhook when the person switched it on for this source.
+    /// Meetings never go out; delivery runs in the background and never blocks insertion.
+    func sendToWebhook(_ text: String, source: WebhookSource, mode: WorkflowType, title: String? = nil) {
+        guard !Self.isToolRun, appSettings.webhook.sendsAutomatically(source) else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let payload = WebhookPayload(
+            id: UUID(),
+            source: source,
+            mode: mode,
+            modeName: displayName(for: mode),
+            createdAt: Date(),
+            text: trimmed,
+            title: title,
+            appVersion: WebhookService.appVersion
+        )
+        Task { @MainActor [weak self] in
+            do {
+                try await WebhookService.send(payload)
+                self?.lastWebhookFailure = nil
+            } catch {
+                self?.lastWebhookFailure = error.localizedDescription
+            }
+        }
     }
 
     // MARK: - Custom Display Names
@@ -1047,6 +1077,7 @@ final class AppState {
         }
         if let type = activeWorkflow?.type {
             history.add(text, workflow: type)
+            sendToWebhook(text, source: WebhookSource(mode: type), mode: type)
         }
         let dictation = text
         let spokenTranscript = activeWorkflow?.transcript
