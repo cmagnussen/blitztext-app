@@ -42,14 +42,6 @@ struct TextImprovementSettings: Codable {
         case casual
 
         var id: String { rawValue }
-
-        var displayName: String {
-            switch self {
-            case .formal: return "Formell"
-            case .neutral: return "Neutral"
-            case .casual: return "Locker"
-            }
-        }
     }
 }
 
@@ -71,14 +63,6 @@ struct EmojiTextSettings: Codable {
         case viel
 
         var id: String { rawValue }
-
-        var displayName: String {
-            switch self {
-            case .wenig: return "Wenig"
-            case .mittel: return "Mittel"
-            case .viel: return "Viel"
-            }
-        }
     }
 }
 

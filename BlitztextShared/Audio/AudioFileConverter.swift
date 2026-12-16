@@ -23,8 +23,8 @@ enum AudioFileConverter {
 
         var errorDescription: String? {
             switch self {
-            case .unreadable: return "Diese Audiodatei kann Blitztext nicht öffnen."
-            case .empty: return "Die Audiodatei ist leer."
+            case .unreadable: return L("Diese Audiodatei kann Blitztext nicht öffnen.")
+            case .empty: return L("Die Audiodatei ist leer.")
             }
         }
     }

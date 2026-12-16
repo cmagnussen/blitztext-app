@@ -17,11 +17,11 @@ struct CustomModesSection: View {
     /// Templates whose name is not taken yet, as on iOS.
     private var openTemplates: [CustomModeTemplate] {
         let names = Set(modes.map(\.name))
-        return CustomModeTemplate.all.filter { !names.contains($0.name) }
+        return CustomModeTemplate.all.filter { $0.allNames.allSatisfy { !names.contains($0) } }
     }
 
     var body: some View {
-        SettingsSection(title: "Eigene Modi") {
+        SettingsSection(title: L("Eigene Modi")) {
             Text("Deine eigenen Modi mit einer Anweisung für das KI-Modell, etwa eine E-Mail oder Stichpunkte. Sie stehen im Menü neben den anderen Modi und lassen sich unter „Modus je App“ wählen.")
                 .font(.ui(12))
                 .foregroundStyle(.secondary)
@@ -49,7 +49,7 @@ struct CustomModesSection: View {
 
             HStack(spacing: 10) {
                 Button {
-                    add(.new(name: "Neuer Modus"))
+                    add(.new(name: L("Neuer Modus")))
                 } label: {
                     Label("Neuer Modus", systemImage: "plus")
                 }
@@ -118,7 +118,7 @@ struct CustomModesSection: View {
 
     /// The start of the instruction, so modes are easy to tell apart.
     private static func summary(of mode: CustomMode) -> String {
-        guard mode.hasInstruction else { return "Ohne Anweisung: wortgenau" }
+        guard mode.hasInstruction else { return L("Ohne Anweisung: wortgenau") }
         return mode.prompt
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .components(separatedBy: .newlines)
@@ -152,13 +152,13 @@ private struct CustomModeEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            field("Name") {
+            field(L("Name")) {
                 TextField("z. B. Als E-Mail", text: mode.name)
                     .textFieldStyle(.roundedBorder)
                     .font(.ui(12))
             }
 
-            field("Symbol") {
+            field(L("Symbol")) {
                 LazyVGrid(columns: Self.symbolColumns, spacing: 6) {
                     ForEach(CustomMode.symbols, id: \.self) { symbol in
                         symbolButton(symbol)
@@ -166,7 +166,7 @@ private struct CustomModeEditor: View {
                 }
             }
 
-            field("Farbe") {
+            field(L("Farbe")) {
                 HStack(spacing: 10) {
                     ForEach(CustomModeColor.allCases) { color in
                         colorButton(color)
@@ -177,10 +177,10 @@ private struct CustomModeEditor: View {
                 }
             }
 
-            field("Anweisung") {
+            field(L("Anweisung")) {
                 PromptEditor(
                     text: mode.prompt,
-                    placeholder: "z. B. „Formuliere den Text als kurze, freundliche Antwort an einen Kunden.“",
+                    placeholder: L("z. B. „Formuliere den Text als kurze, freundliche Antwort an einen Kunden.“"),
                     height: 96
                 )
                 Text("Geht mit deinem gesprochenen Text an das KI-Modell. Ohne Anweisung bleibt der Text wortgenau.")
@@ -195,7 +195,7 @@ private struct CustomModeEditor: View {
                 }
             }
 
-            field("Kürzel") {
+            field(L("Kürzel")) {
                 HStack(spacing: 8) {
                     Text("Ohne eigenes Kürzel startet der Modus über das Menü oder „Modus je App“.")
                         .font(.ui(11))
@@ -282,20 +282,20 @@ private struct CustomModeEditor: View {
     private var engineNote: (text: String, isProblem: Bool)? {
         guard mode.wrappedValue.hasInstruction else { return nil }
         guard appState.canRewrite else {
-            return ("Braucht Apple Intelligence oder einen API-Key unter Allgemein. Bis dahin lässt sich der Modus nicht starten.", true)
+            return (L("Braucht Apple Intelligence oder einen API-Key unter Allgemein. Bis dahin lässt sich der Modus nicht starten."), true)
         }
         if let provider = appState.providerInUse {
-            return ("Läuft über deinen Modell-Anbieter (\(provider)).", false)
+            return (L("Läuft über deinen Modell-Anbieter (\(provider))."), false)
         }
-        return ("Läuft mit Apple Intelligence auf diesem Mac. Der Text verlässt den Mac nicht.", false)
+        return (L("Läuft mit Apple Intelligence auf diesem Mac. Der Text verlässt den Mac nicht."), false)
     }
 
     private func confirmDelete() {
         let alert = NSAlert()
-        alert.messageText = "„\(WorkflowType.customName(mode.wrappedValue))“ löschen?"
-        alert.informativeText = "Das eigene Kürzel wird entfernt. Apps und Websites mit diesem Modus nutzen wieder Blitztext."
-        alert.addButton(withTitle: "Löschen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = L("„\(WorkflowType.customName(mode.wrappedValue))“ löschen?")
+        alert.informativeText = L("Das eigene Kürzel wird entfernt. Apps und Websites mit diesem Modus nutzen wieder Blitztext.")
+        alert.addButton(withTitle: L("Löschen"))
+        alert.addButton(withTitle: L("Abbrechen"))
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         onDelete()

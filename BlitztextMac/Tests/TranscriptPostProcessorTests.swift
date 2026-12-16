@@ -9,6 +9,70 @@ final class TranscriptPostProcessorTests: XCTestCase {
         try assertTextFixtures("Language")
     }
 
+    // MARK: Replacements over several lines
+
+    func testSignatureReplacementKeepsLineBreakWithEveryStep() {
+        let processor = TranscriptPostProcessor(
+            replacements: [TermReplacement(spoken: "Grußformel", written: "Gute Grüße\nAnna")],
+            swissSpelling: true
+        )
+        XCTAssertEqual(
+            processor.process("Ich melde mich morgen. Grußformel."),
+            "Ich melde mich morgen. Gute Grüsse\nAnna"
+        )
+    }
+
+    func testFinalPeriodStaysAfterSingleLineReplacement() {
+        XCTAssertFalse(TranscriptPostProcessor.swallowsFinalPeriod("n8n"))
+        XCTAssertTrue(TranscriptPostProcessor.swallowsFinalPeriod("Gute Grüße\nAnna"))
+        XCTAssertTrue(TranscriptPostProcessor.swallowsFinalPeriod("z. B."))
+        XCTAssertFalse(TranscriptPostProcessor.swallowsFinalPeriod("  "))
+    }
+
+    func testCleanedRuleKeepsLinesOfWrittenSideOnly() {
+        let rule = TermReplacement.cleaned(spoken: " Gruß\nformel ", written: "\n Gute Grüße\r\nAnna\rBlackboat \n")
+        XCTAssertEqual(rule.spoken, "Gruß formel")
+        XCTAssertEqual(rule.written, "Gute Grüße\nAnna\nBlackboat")
+    }
+
+    func testSavingNewRuleAppendsAndReplacesSameSpokenText() {
+        let rules = [TermReplacement(spoken: "n acht n", written: "n8n"), TermReplacement(spoken: "kai", written: "KI")]
+        let saved = TermReplacement.saving(TermReplacement(spoken: "N acht N", written: "N8N"), in: rules)
+        XCTAssertEqual(saved, [TermReplacement(spoken: "kai", written: "KI"), TermReplacement(spoken: "N acht N", written: "N8N")])
+    }
+
+    func testSavingEditedRuleKeepsItsPlaceAndMayChangeSpokenSide() {
+        let rules = [
+            TermReplacement(spoken: "gs", written: "Gute Grüße\\nAnna"),
+            TermReplacement(spoken: "kai", written: "KI"),
+        ]
+        let saved = TermReplacement.saving(
+            TermReplacement(spoken: "Grußformel", written: "Gute Grüße\nAnna"),
+            replacing: "gs",
+            in: rules
+        )
+        XCTAssertEqual(saved, [
+            TermReplacement(spoken: "Grußformel", written: "Gute Grüße\nAnna"),
+            TermReplacement(spoken: "kai", written: "KI"),
+        ])
+    }
+
+    func testSavingEditedRuleOntoAnotherSpokenTextLeavesOneRule() {
+        let rules = [
+            TermReplacement(spoken: "a", written: "1"),
+            TermReplacement(spoken: "b", written: "2"),
+            TermReplacement(spoken: "c", written: "3"),
+        ]
+        let saved = TermReplacement.saving(TermReplacement(spoken: "C", written: "4"), replacing: "a", in: rules)
+        XCTAssertEqual(saved, [TermReplacement(spoken: "C", written: "4"), TermReplacement(spoken: "b", written: "2")])
+    }
+
+    func testSavingRuleWhoseOriginalIsGoneAppendsIt() {
+        let rules = [TermReplacement(spoken: "a", written: "1")]
+        let saved = TermReplacement.saving(TermReplacement(spoken: "b", written: "2"), replacing: "x", in: rules)
+        XCTAssertEqual(saved, [TermReplacement(spoken: "a", written: "1"), TermReplacement(spoken: "b", written: "2")])
+    }
+
     private let terms = ["Blackboat", "HubSpot", "Claude", "Copper", "iPhone", "n8n", "Jamf", "Magnussen"]
     private let threshold = TranscriptPostProcessor().correctionThreshold
 

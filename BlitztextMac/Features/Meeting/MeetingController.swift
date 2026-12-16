@@ -43,11 +43,21 @@ final class MeetingController {
     /// The meeting being recorded. It is stored as pending from the start, so a quit or crash
     /// keeps the audio for a later evaluation.
     private(set) var recordingID: UUID?
+    /// Names marked as "speaking right now" in the running recording, for the page and the
+    /// pill menu, in the order they were first used.
+    private(set) var markedNames: [String] = []
+    /// The latest mark of the running recording, shown as a confirmation and undoable.
+    private(set) var lastMark: SpeakerMark?
     let store: MeetingStore
     /// Lets the menu bar show that a meeting is being recorded.
     @ObservationIgnored var onPhaseChange: (() -> Void)?
     /// An evaluation ended: the finished meeting, or the reason it failed.
     @ObservationIgnored var onEvaluationEnd: ((Result<MeetingRecord, MeetingEvaluationFailure>) -> Void)?
+    #if DEBUG
+    /// The detected turns a mark is resolved against, and the speakers it never names, for
+    /// `MacMeetingCheck`.
+    @ObservationIgnored var onSpeakerTurns: (([SpeakerTurn], Set<Int>) -> Void)?
+    #endif
 
     @ObservationIgnored private let settingsProvider: () -> Settings
     @ObservationIgnored private var recorder: AVAudioRecorder?
@@ -69,8 +79,10 @@ final class MeetingController {
 
     #if DEBUG
     /// Shows a state without recording, for snapshots.
-    func preview(_ phase: Phase) {
+    func preview(_ phase: Phase, markedNames: [String] = [], lastMark: SpeakerMark? = nil) {
         self.phase = phase
+        self.markedNames = markedNames
+        self.lastMark = lastMark
     }
     #endif
 
@@ -98,8 +110,8 @@ final class MeetingController {
     /// The tooltip of the file buttons, with the reason while they are disabled.
     var evaluateFileHelp: String {
         if let blocker = Self.blocker { return blocker }
-        if isRecording || isProcessing { return "Erst m\u{00F6}glich, wenn das laufende Meeting fertig ist." }
-        return "Zum Beispiel ein Interview oder ein aufgezeichnetes Telefonat. Die Datei bleibt unver\u{00E4}ndert."
+        if isRecording || isProcessing { return L("Erst m\u{00F6}glich, wenn das laufende Meeting fertig ist.") }
+        return L("Zum Beispiel ein Interview oder ein aufgezeichnetes Telefonat. Die Datei bleibt unver\u{00E4}ndert.")
     }
 
     /// Meetings need Parakeet: its word timings place every word with a person. Cohere,
@@ -107,7 +119,7 @@ final class MeetingController {
     static var blocker: String? {
         ParakeetTranscriber.isInstalled
             ? nil
-            : "Meetings laufen immer mit Parakeet, auch wenn du f\u{00FC}r Diktate ein anderes Modell nutzt. Bitte Parakeet in den Einstellungen unter Modelle w\u{00E4}hlen und laden."
+            : L("Meetings laufen immer mit Parakeet, auch wenn du f\u{00FC}r Diktate ein anderes Modell nutzt. Bitte Parakeet in den Einstellungen unter Modelle w\u{00E4}hlen und laden.")
     }
 
     /// Recording the Mac's sound needs Core Audio taps.
@@ -151,7 +163,7 @@ final class MeetingController {
             recorder.delegate = observer
             recorder.isMeteringEnabled = true
             guard recorder.record() else {
-                phase = .failed("Die Aufnahme lie\u{00DF} sich nicht starten. Darf Blitztext das Mikrofon nutzen?", meetingID: nil)
+                phase = .failed(L("Die Aufnahme lie\u{00DF} sich nicht starten. Darf Blitztext das Mikrofon nutzen?"), meetingID: nil)
                 return
             }
             MeetingStore.excludeFromBackup(record.audioURL)
@@ -184,7 +196,7 @@ final class MeetingController {
             // The speaker models download on first use; fetch them while the network is likely there.
             Task.detached(priority: .utility) { try? await SpeakerDiarizer.shared.prepare() }
         } catch {
-            phase = .failed("Die Aufnahme lie\u{00DF} sich nicht starten: \(error.localizedDescription)", meetingID: nil)
+            phase = .failed(L("Die Aufnahme lie\u{00DF} sich nicht starten: \(error.localizedDescription)"), meetingID: nil)
         }
     }
 
@@ -203,12 +215,11 @@ final class MeetingController {
         } catch {
             capture.stop()
             try? FileManager.default.removeItem(at: record.systemAudioURL)
-            notice = "Der Ton des Macs l\u{00E4}sst sich nicht aufnehmen, es l\u{00E4}uft nur das Mikrofon. (\(error.localizedDescription))"
+            notice = L("Der Ton des Macs l\u{00E4}sst sich nicht aufnehmen, es l\u{00E4}uft nur das Mikrofon. (\(error.localizedDescription))")
         }
     }
 
-    private static let outputLostNotice = "Das Ausgabeger\u{00E4}t ist weg, der Ton des Macs l\u{00E4}sst sich gerade nicht aufnehmen. Blitztext versucht es weiter, das Mikrofon l\u{00E4}uft."
-
+    private static var outputLostNotice: String { L("Das Ausgabeger\u{00E4}t ist weg, der Ton des Macs l\u{00E4}sst sich gerade nicht aufnehmen. Blitztext versucht es weiter, das Mikrofon l\u{00E4}uft.") }
     /// Headphones unplugged or Bluetooth gone: the capture moves to the current output by itself.
     private func outputChanged(_ error: Error?) {
         if error != nil {
@@ -225,7 +236,7 @@ final class MeetingController {
         capture.stop()
         if capture.peak == 0 {
             try? FileManager.default.removeItem(at: record.systemAudioURL)
-            notice = "Vom Ton des Macs kam nichts an. Fehlt die Freigabe unter Datenschutz & Sicherheit > Bildschirm- und Systemaudioaufnahme? Ausgewertet wird nur das Mikrofon."
+            notice = L("Vom Ton des Macs kam nichts an. Fehlt die Freigabe unter Datenschutz & Sicherheit > Bildschirm- und Systemaudioaufnahme? Ausgewertet wird nur das Mikrofon.")
         }
     }
 
@@ -249,6 +260,55 @@ final class MeetingController {
         self.pausedAt = nil
         // The clock shows recorded time, without the pause.
         phase = .recording(startedAt: startedAt.addingTimeInterval(Date().timeIntervalSince(pausedAt)))
+    }
+
+    // MARK: - Speaker marks
+
+    /// Where the running recording stands in its file, pauses left out: the time a mark
+    /// gets. Nil while paused or not recording.
+    var recordingTime: TimeInterval? {
+        guard case .recording = phase, pausedAt == nil, let recorder else { return nil }
+        return recorder.currentTime
+    }
+
+    /// Longer names are cut, a mark is a name and not a note.
+    static let markNameLimit = 40
+
+    /// A mark keeps the moment the user decided (menu opened, typing began) only this long;
+    /// a name typed and sent minutes later is marked when it is sent.
+    static let markDelayLimit: TimeInterval = 10
+
+    /// Marks who is speaking now. Stored right away, so a crash keeps the marks with the
+    /// pending meeting.
+    ///
+    /// - Parameters:
+    ///   - time: When the user decided, e.g. when the pill menu opened or the typing of a new
+    ///     name began; never later than now. Nil means now.
+    ///   - meetingID: The meeting the mark was meant for (the pill menu can outlive it).
+    @discardableResult
+    func markSpeaker(_ name: String, at time: TimeInterval? = nil, meeting meetingID: UUID? = nil) -> Bool {
+        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.markNameLimit))
+        guard !name.isEmpty, let now = recordingTime, let id = recordingID,
+              meetingID == nil || meetingID == id,
+              var record = store.meeting(id: id) else { return false }
+        let decided = time.flatMap { now - $0 <= Self.markDelayLimit ? min($0, now) : nil } ?? now
+        let mark = SpeakerMark(time: max(0, decided), name: name)
+        record.speakerMarks = (record.speakerMarks ?? []) + [mark]
+        store.upsert(record)
+        lastMark = mark
+        markedNames = record.markedNames
+        return true
+    }
+
+    /// Takes the latest mark back, e.g. a click on the wrong name.
+    func undoLastMark() {
+        guard let lastMark, let id = recordingID, var record = store.meeting(id: id),
+              var marks = record.speakerMarks, let index = marks.lastIndex(of: lastMark) else { return }
+        marks.remove(at: index)
+        record.speakerMarks = marks.isEmpty ? nil : marks
+        store.upsert(record)
+        self.lastMark = nil
+        markedNames = record.markedNames
     }
 
     /// Ends the recording and starts the evaluation.
@@ -292,7 +352,7 @@ final class MeetingController {
     /// The microphone went away or the encoder failed: evaluate what was recorded.
     private func recordingInterrupted() {
         guard case .recording = phase else { return }
-        notice = "Die Aufnahme wurde unterbrochen, zum Beispiel weil das Mikrofon getrennt wurde. Ausgewertet wird, was bis dahin aufgenommen wurde."
+        notice = L("Die Aufnahme wurde unterbrochen, zum Beispiel weil das Mikrofon getrennt wurde. Ausgewertet wird, was bis dahin aufgenommen wurde.")
         stop()
     }
 
@@ -324,6 +384,8 @@ final class MeetingController {
         isRecordingSystemAudio = false
         recorderObserver = nil
         recordingID = nil
+        markedNames = []
+        lastMark = nil
         levelTimer?.invalidate()
         levelTimer = nil
         audioLevel = 0
@@ -370,7 +432,7 @@ final class MeetingController {
         processingTask?.cancel()
         evaluation += 1
         let current = evaluation
-        phase = .processing("Datei wird vorbereitet ...")
+        phase = .processing(L("Datei wird vorbereitet ..."))
         isPreparingFile = true
 
         processingTask = Task {
@@ -414,7 +476,7 @@ final class MeetingController {
         processingTask?.cancel()
         evaluation += 1
         let current = evaluation
-        phase = .processing("Wird transkribiert ...")
+        phase = .processing(L("Wird transkribiert ..."))
 
         processingTask = Task {
             // A long evaluation must not stall because the Mac went to sleep.
@@ -450,24 +512,28 @@ final class MeetingController {
 
                 let paragraphs: [SpeakerAlignment.Paragraph]
                 let turns: [SpeakerTurn]
+                // What the marks are resolved against: the detected turns, in an online
+                // meeting also the own microphone as speaker 0, which never takes a name.
+                var markTurns: [SpeakerTurn]
+                var unnamed: Set<Int> = []
                 // An online meeting: the system sound holds the other people.
                 var system: (words: [TimedWord], wav: URL)?
                 // Before the cancel checks below, so a cancel after the conversion leaves no copy.
                 defer { if let system { try? FileManager.default.removeItem(at: system.wav) } }
                 if FileManager.default.fileExists(atPath: record.systemAudioURL.path) {
-                    update(.processing("Ton des Macs wird transkribiert ..."))
+                    update(.processing(L("Ton des Macs wird transkribiert ...")))
                     do {
                         system = try await Self.transcribeSystemAudio(record.systemAudioURL, language: settings.language)
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {
                         // The microphone alone still gives a transcript, e.g. when a crash left the file unreadable.
-                        notice = "Der Ton des Macs lie\u{00DF} sich nicht auswerten, ausgewertet wird nur das Mikrofon. (\(error.localizedDescription))"
+                        notice = L("Der Ton des Macs lie\u{00DF} sich nicht auswerten, ausgewertet wird nur das Mikrofon. (\(error.localizedDescription))")
                     }
                     try Task.checkCancellation()
                 }
 
-                update(.processing("Stimmen werden erkannt ..."))
+                update(.processing(L("Stimmen werden erkannt ...")))
                 do {
                     if let system {
                         turns = try await SpeakerDiarizer.shared.turns(in: system.wav)
@@ -479,22 +545,30 @@ final class MeetingController {
                     // Keep the audio, so the people can still be told apart once this works.
                     store.upsert(record)
                     update(.failed(
-                        "Die Stimmen lie\u{00DF}en sich nicht erkennen. Beim ersten Meeting l\u{00E4}dt Blitztext daf\u{00FC}r ein Modell und braucht Internet. (\(error.localizedDescription))",
+                        L("Die Stimmen lie\u{00DF}en sich nicht erkennen. Beim ersten Meeting l\u{00E4}dt Blitztext daf\u{00FC}r ein Modell und braucht Internet. (\(error.localizedDescription))"),
                         meetingID: record.id
                     ))
                     return
                 }
                 try Task.checkCancellation()
 
+                markTurns = turns
                 if let system {
                     // The microphone is "Ich", without what it heard from the speakers.
-                    let own = SpeakerAlignment.paragraphs(words: EchoFilter.removeEcho(from: words, heard: system.words), turns: [])
+                    let ownWords = EchoFilter.removeEcho(from: words, heard: system.words)
+                    let own = SpeakerAlignment.paragraphs(words: ownWords, turns: [])
                         .map { SpeakerAlignment.Paragraph(speaker: 0, start: $0.start, text: $0.text) }
                     let others = SpeakerAlignment.paragraphs(words: system.words, turns: turns, breaks: own.map(\.start))
                     paragraphs = (others + own).sorted { $0.start < $1.start }
+                    // A mark while the user talks means the user, who stays "Ich".
+                    markTurns += SpeakerMarks.turns(from: ownWords, speaker: 0)
+                    unnamed = [0]
                 } else {
                     paragraphs = SpeakerAlignment.paragraphs(words: words, turns: turns)
                 }
+                #if DEBUG
+                onSpeakerTurns?(markTurns, unnamed)
+                #endif
 
                 let transcribed = paragraphs.compactMap { paragraph -> MeetingTurn? in
                     let text = TranscriptionQualityService.cleanedTranscript(settings.postProcessor.process(paragraph.text))
@@ -502,14 +576,16 @@ final class MeetingController {
                 }
                 guard !transcribed.isEmpty else {
                     store.upsert(record)
-                    update(.failed("In der Aufnahme wurde keine Sprache erkannt.", meetingID: record.id))
+                    update(.failed(L("In der Aufnahme wurde keine Sprache erkannt."), meetingID: record.id))
                     return
                 }
                 record.turns = transcribed
+                // Before the summary, so it already uses the marked names.
+                record.applySpeakerMarks(turns: markTurns, ignoring: unnamed)
 
                 if settings.summarizes {
                     let model = LocalModelStore.shared.preferredInstalled
-                    update(.processing(model.map { "Wird zusammengefasst (\($0.name), lokal) ..." } ?? "Wird zusammengefasst ..."))
+                    update(.processing(model.map { L("Wird zusammengefasst (\($0.name), lokal) ...") } ?? L("Wird zusammengefasst ...")))
                     await summarize(&record)
                     try Task.checkCancellation()
                 }
@@ -522,7 +598,7 @@ final class MeetingController {
                 } else {
                     // Only a write that really failed: without the Keychain key the meeting
                     // waits in a side file (`SealedStoreFiles`), which counts as saved.
-                    notice = "Das Meeting lie\u{00DF} sich nicht sichern. Die Aufnahme bleibt auf diesem Mac erhalten."
+                    notice = L("Das Meeting lie\u{00DF} sich nicht sichern. Die Aufnahme bleibt auf diesem Mac erhalten.")
                 }
                 update(.showing(record.id))
             } catch is CancellationError {
@@ -595,7 +671,7 @@ final class MeetingController {
                 await model.unload()
                 return
             } catch {
-                localFailure = "\(variant.name) konnte nicht zusammenfassen (\(error.localizedDescription))."
+                localFailure = L("\(variant.name) konnte nicht zusammenfassen (\(error.localizedDescription)).")
             }
             await model.unload()
         }
@@ -609,11 +685,11 @@ final class MeetingController {
                 }
                 record.summary = try await MeetingSummarizer.summarize(transcript, engine: .automatic, backend: server)
                 // Always say so: the user should see that the server wrote the summary.
-                let used = "Zusammengefasst mit \(config.model) auf diesem Mac."
+                let used = L("Zusammengefasst mit \(config.model) auf diesem Mac.")
                 record.summaryNote = localFailure.map { "\($0) \(used)" } ?? used
                 return
             } catch {
-                localFailure = [localFailure, "\(config.model) auf diesem Mac konnte nicht zusammenfassen (\(error.localizedDescription))."]
+                localFailure = [localFailure, L("\(config.model) auf diesem Mac konnte nicht zusammenfassen (\(error.localizedDescription)).")]
                     .compactMap { $0 }.joined(separator: " ")
             }
         }
@@ -623,7 +699,7 @@ final class MeetingController {
                 record.summaryNote = localFailure
             } else {
                 record.summary = nil
-                record.summaryNote = "F\u{00FC}r die Zusammenfassung braucht Blitztext Apple Intelligence, ein lokales KI-Modell (Einstellungen, Meeting) oder einen Modell-Server auf diesem Mac (Eigene Adresse mit localhost). Meetings gehen nie an einen Anbieter im Internet."
+                record.summaryNote = L("F\u{00FC}r die Zusammenfassung braucht Blitztext Apple Intelligence, ein lokales KI-Modell (Einstellungen, Meeting) oder einen Modell-Server auf diesem Mac (Eigene Adresse mit localhost). Meetings gehen nie an einen Anbieter im Internet.")
             }
             return
         }
@@ -632,9 +708,9 @@ final class MeetingController {
                 try await TextRewriter.rewriteOnDevice(text, instruction: instruction, deterministic: true)
             }
             record.summary = try await MeetingSummarizer.summarize(transcript, engine: .automatic, backend: onDevice)
-            record.summaryNote = localFailure.map { "\($0) Stattdessen mit Apple Intelligence zusammengefasst." }
+            record.summaryNote = localFailure.map { L("\($0) Stattdessen mit Apple Intelligence zusammengefasst.") }
         } catch {
-            record.summaryNote = [localFailure, "Zusammenfassung fehlgeschlagen: \(error.localizedDescription)"]
+            record.summaryNote = [localFailure, L("Zusammenfassung fehlgeschlagen: \(error.localizedDescription)")]
                 .compactMap { $0 }.joined(separator: " ")
         }
     }
@@ -667,8 +743,7 @@ final class MeetingController {
         store.upsert(record)
     }
 
-    static let reassignedNote = "Die Zuordnung hat sich ge\u{00E4}ndert. \u{201E}Neu erstellen\u{201C} bringt die Zusammenfassung und die To-dos auf den neuen Stand."
-
+    static var reassignedNote: String { L("Die Zuordnung hat sich ge\u{00E4}ndert. \u{201E}Neu erstellen\u{201C} bringt die Zusammenfassung und die To-dos auf den neuen Stand.") }
     func rename(speaker: Int, to name: String, in meetingID: UUID) {
         guard var record = store.meeting(id: meetingID) else { return }
         record.speakerNames[speaker] = name.trimmingCharacters(in: .whitespacesAndNewlines)

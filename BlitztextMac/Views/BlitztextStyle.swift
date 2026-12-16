@@ -566,8 +566,8 @@ struct ModelRatingPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            ModelRatingView(label: "Genauigkeit", value: rating.accuracy)
-            ModelRatingView(label: "Tempo", value: rating.speed)
+            ModelRatingView(label: L("Genauigkeit"), value: rating.accuracy)
+            ModelRatingView(label: L("Tempo"), value: rating.speed)
             Text(rating.languages)
                 .font(.ui(10.5))
                 .foregroundStyle(.secondary)

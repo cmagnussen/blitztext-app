@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Shown by macOS when Blitztext asks for the microphone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blitztext benötigt Mikrofon-Zugriff für die Sprach-Transkription."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blitztext needs the microphone to turn your speech into text."
+          }
+        }
+      }
+    },
+    "NSAudioCaptureUsageDescription" : {
+      "comment" : "Shown by macOS when Blitztext asks to record the Mac's audio for an online meeting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blitztext nimmt den Ton eines Online-Meetings auf, damit es auf deinem Mac mitgeschrieben werden kann. Der Ton verlässt den Mac nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blitztext records the audio of an online meeting so it can be transcribed on your Mac. The audio never leaves your Mac."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

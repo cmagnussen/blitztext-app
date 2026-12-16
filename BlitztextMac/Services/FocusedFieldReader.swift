@@ -111,13 +111,27 @@ enum FocusedFieldReader {
               let range = selectedRange(focused) else {
             return nil
         }
-        return around(value, range)
+        return around(value, range, reportedBefore: textBeforeCursor(focused, range))
     }
 
-    private static func around(_ value: String, _ range: CFRange) -> FocusedField? {
+    /// Characters compared right before the cursor, to see that cursor and value count alike.
+    static let offsetCheckLength = 64
+
+    /// Text around the cursor, or nil when the app counts the cursor position in a different
+    /// text than the value it reports. A Markdown editor (CodeMirror in Electron, one element
+    /// per line) reports the value with a line break per line but counts the cursor without them, so from the second line on the text before the cursor came
+    /// out cut too early: a new empty line looked like the middle of the line above, and the
+    /// dictation got a leading space. `reportedBefore` is what the app itself returns for the
+    /// characters right before the cursor (`AXStringForRange`); nil when it does not answer,
+    /// then the value is used as before.
+    static func around(_ value: String, _ range: CFRange, reportedBefore: String?) -> FocusedField? {
         let text = value as NSString
         guard range.location >= 0, range.length >= 0, range.location + range.length <= text.length else {
             return nil
+        }
+        if let reportedBefore {
+            let checked = checkedRange(before: range)
+            guard text.substring(with: checked) == reportedBefore else { return nil }
         }
         return FocusedField(
             textBefore: String(text.substring(to: range.location).suffix(beforeLimit)),
@@ -172,7 +186,7 @@ enum FocusedFieldReader {
               let range = selectedRange(focused) else { return nil }
         let spot = FocusSpot(element: focused, role: role(focused), position: position(focused))
         guard readsText, !isSecure(focused), let value = string(focused, kAXValueAttribute) else { return (spot, nil) }
-        return (spot, around(value, range))
+        return (spot, around(value, range, reportedBefore: textBeforeCursor(focused, range)))
     }
 
     /// Selects `text` right before the cursor of the focused field, so the next paste
@@ -187,7 +201,10 @@ enum FocusedFieldReader {
         let field = value as NSString
         let length = (text as NSString).length
         guard length > 0, range.location >= length, range.location <= field.length,
-              field.substring(with: NSRange(location: range.location - length, length: length)) == text else { return false }
+              field.substring(with: NSRange(location: range.location - length, length: length)) == text,
+              // The selection is set in the app's own count; where that differs from the value
+              // (that editor from the second line on), it would select other text.
+              around(value, range, reportedBefore: textBeforeCursor(focused, range)) != nil else { return false }
         var selection = CFRange(location: range.location - length, length: length)
         guard let wanted = AXValueCreate(.cfRange, &selection) else { return false }
         return AXUIElementSetAttributeValue(focused, kAXSelectedTextRangeAttribute as CFString, wanted) == .success
@@ -293,6 +310,25 @@ enum FocusedFieldReader {
     /// Native and web password fields both report the secure text field subrole.
     private static func isSecure(_ element: AXUIElement) -> Bool {
         string(element, kAXSubroleAttribute) == kAXSecureTextFieldSubrole
+    }
+
+    private static func checkedRange(before range: CFRange) -> NSRange {
+        let length = min(range.location, offsetCheckLength)
+        return NSRange(location: range.location - length, length: length)
+    }
+
+    /// What the app returns for the characters right before the cursor, counted the way it
+    /// counts the cursor. Nil when it does not answer.
+    private static func textBeforeCursor(_ element: AXUIElement, _ range: CFRange) -> String? {
+        let checked = checkedRange(before: range)
+        guard checked.length > 0 else { return nil }
+        var wanted = CFRange(location: checked.location, length: checked.length)
+        guard let parameter = AXValueCreate(.cfRange, &wanted) else { return nil }
+        var result: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, kAXStringForRangeParameterizedAttribute as CFString, parameter, &result
+        ) == .success else { return nil }
+        return result as? String
     }
 
     private static func selectedRange(_ element: AXUIElement) -> CFRange? {

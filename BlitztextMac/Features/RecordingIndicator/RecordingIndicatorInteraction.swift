@@ -6,6 +6,14 @@ enum RecordingIndicatorSession: Hashable {
     case meeting(UUID)
 }
 
+/// What the pill menu offers to mark during a meeting, taken when the menu opens.
+struct RecordingIndicatorSpeakerMarking: Equatable {
+    let meetingID: UUID
+    /// The recording's file time when the menu opened.
+    let time: TimeInterval
+    let names: [String]
+}
+
 struct RecordingIndicatorVisibility {
     private var hidden: Set<RecordingIndicatorSession> = []
 

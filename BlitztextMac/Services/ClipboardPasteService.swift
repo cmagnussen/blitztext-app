@@ -122,6 +122,25 @@ final class ClipboardPasteService {
         evaluatePending()
     }
 
+    /// For a paste whose arrival cannot be seen (macOS 27.3 with the grant for chosen apps
+    /// only, `AccessibilityGrantStatus.trustsPasteReads`): the transcript goes on the
+    /// clipboard as text and stays there, whatever reads it, and the shortcut is still sent.
+    /// No promise, so no read is ever counted, and nothing is restored. Same limits as a kept
+    /// transcript: this Mac only, with the history markers.
+    /// - Returns: Whether the transcript is on the clipboard.
+    @discardableResult
+    func pasteKeepingTranscript(_ text: String, sendPasteShortcut: () -> Void) -> Bool {
+        settle(trigger: "new paste")
+        let written = writeKept(text)
+        if written {
+            pasteLogger.notice("Transcript stays on the clipboard; reads are not counted for this paste")
+        } else {
+            pasteLogger.error("Could not put the transcript on the clipboard")
+        }
+        sendPasteShortcut()
+        return written
+    }
+
     /// Settles a waiting paste right away: restores the previous clipboard if it is still
     /// ours, otherwise leaves the newer content. Called when Blitztext quits.
     func settleNow() {
@@ -246,13 +265,8 @@ final class ClipboardPasteService {
     /// and a promise nobody keeps would paste nothing later. Same limits as the promise: this
     /// Mac only, with the history markers; a manual Cmd+V pastes it all the same.
     private func keepTranscript(of paste: PendingPaste, restoring snapshot: ClipboardSnapshot, elapsed: Int) {
-        let cleared = pasteboard.prepareForNewContents(with: .currentHostOnly)
-        let item = NSPasteboardItem()
-        for marker in Self.historyMarkers {
-            item.setData(Data(), forType: marker)
-        }
-        item.setString(paste.text, forType: .string)
-        guard pasteboard.writeObjects([item]) else {
+        var cleared = 0
+        guard writeKept(paste.text, clearedChangeCount: &cleared) else {
             // Another app may have written in between; its content wins.
             guard pasteboard.changeCount == cleared else {
                 pasteLogger.info("Clipboard changed while keeping the transcript; keeping the newer content")
@@ -270,6 +284,24 @@ final class ClipboardPasteService {
         if let whenNotRead = paste.whenNotRead {
             Task { @MainActor in whenNotRead() }
         }
+    }
+}
+
+extension ClipboardPasteService {
+    /// The transcript as ordinary text for this Mac only, with the history markers.
+    private func writeKept(_ text: String) -> Bool {
+        var cleared = 0
+        return writeKept(text, clearedChangeCount: &cleared)
+    }
+
+    private func writeKept(_ text: String, clearedChangeCount: inout Int) -> Bool {
+        clearedChangeCount = pasteboard.prepareForNewContents(with: .currentHostOnly)
+        let item = NSPasteboardItem()
+        for marker in Self.historyMarkers {
+            item.setData(Data(), forType: marker)
+        }
+        item.setString(text, forType: .string)
+        return pasteboard.writeObjects([item])
     }
 }
 

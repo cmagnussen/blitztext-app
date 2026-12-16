@@ -34,9 +34,9 @@ enum RewriteGuard {
 
         var message: String {
             switch self {
-            case .empty: return "Die KI hat keinen Text zurückgegeben."
-            case .echoedMarkers: return "Die KI hat den Text nicht sauber bearbeitet."
-            case .refusal: return "Die KI hat auf das Diktat geantwortet, statt es zu bearbeiten."
+            case .empty: return L("Die KI hat keinen Text zurückgegeben.")
+            case .echoedMarkers: return L("Die KI hat den Text nicht sauber bearbeitet.")
+            case .refusal: return L("Die KI hat auf das Diktat geantwortet, statt es zu bearbeiten.")
             }
         }
     }

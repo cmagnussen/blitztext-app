@@ -7,7 +7,7 @@ struct LocalLanguageModelSection: View {
     private let memoryGB = LocalModelVariant.installedMemoryGB
 
     var body: some View {
-        SettingsSection(title: "Lokales KI-Modell f\u{00FC}r Meetings", isBeta: true) {
+        SettingsSection(title: L("Lokales KI-Modell f\u{00FC}r Meetings"), isBeta: true) {
             Text("Optional. Fasst Meetings auf diesem Mac genauer zusammen als Apple Intelligence, vor allem lange. Der Text verl\u{00E4}sst den Mac nicht. Das Modell wird einmal heruntergeladen und belegt nur w\u{00E4}hrend der Zusammenfassung Arbeitsspeicher.")
                 .font(.ui(12))
                 .foregroundStyle(.secondary)
@@ -29,9 +29,9 @@ struct LocalLanguageModelSection: View {
 
     private var footnote: String {
         let mac = LocalModelVariant.isAppleSilicon
-            ? "Dieser Mac hat \(memoryGB) GB Arbeitsspeicher."
-            : "Dieser Mac hat keinen Apple-Chip."
-        return mac + " Ist ein Modell geladen, nutzen Meetings es automatisch. Gemma 4 von Google, Lizenz Apache 2.0."
+            ? L("Dieser Mac hat \(memoryGB) GB Arbeitsspeicher.")
+            : L("Dieser Mac hat keinen Apple-Chip.")
+        return mac + " " + L("Ist ein Modell geladen, nutzen Meetings es automatisch. Gemma 4 von Google, Lizenz Apache 2.0.")
     }
 
     private func row(_ variant: LocalModelVariant) -> some View {
@@ -42,9 +42,9 @@ struct LocalLanguageModelSection: View {
                 Text(variant.name)
                     .font(.ui(12.5, .semibold))
                 if store.preferredInstalled == variant {
-                    badge("Wird genutzt")
+                    badge(L("Wird genutzt"))
                 } else if LocalModelVariant.recommended() == variant, state != .installed {
-                    badge("Passt zu diesem Mac")
+                    badge(L("Passt zu diesem Mac"))
                 }
                 Spacer(minLength: 8)
                 action(variant, state: state, support: support)
@@ -74,12 +74,11 @@ struct LocalLanguageModelSection: View {
     }
 
     private func details(_ variant: LocalModelVariant, support: LocalModelVariant.Support) -> String {
-        let size = "Download \(LocalModelStore.gigabytes(variant.downloadSize))"
+        let size = L("Download \(LocalModelStore.gigabytes(variant.downloadSize))")
         let memory = String(format: "%.0f", variant.memoryInUse.rounded(.up))
-        let needs = "braucht beim Zusammenfassen etwa \(memory) GB Arbeitsspeicher, empfohlen ab \(variant.minimumMemoryGB) GB"
         switch support {
         case .available:
-            return "\(variant.purpose). \(size), \(needs)."
+            return L("\(variant.purpose). \(size), braucht beim Zusammenfassen etwa \(memory) GB Arbeitsspeicher, empfohlen ab \(variant.minimumMemoryGB) GB.")
         case .unavailable(let reason):
             return "\(variant.purpose). \(size). \(reason)"
         }

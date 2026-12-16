@@ -11,14 +11,16 @@ enum InsertionFitter {
     /// text (a hidden input element) looks the same as an empty field, and guessing there
     /// puts a space into the middle of the text.
     static func appendingSpaceAtFieldEnd(_ text: String, field: FocusedField?) -> String {
-        guard let field, !field.textBefore.isEmpty, field.textAfter.isEmpty, field.selectedText.isEmpty,
+        guard let field, !droppingInvisibleEnd(field.textBefore).isEmpty, field.textAfter.isEmpty, field.selectedText.isEmpty,
               let last = text.last, !last.isWhitespace else { return text }
         return text + " "
     }
 
-    static func fit(_ text: String, before: String, after: String) -> String {
+    static func fit(_ text: String, before rawBefore: String, after rawAfter: String) -> String {
         var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !result.isEmpty else { return text }
+        let before = droppingInvisibleEnd(rawBefore)
+        let after = droppingInvisibleStart(rawAfter)
 
         if startsSentence(before) {
             result = uppercasingFirstLetter(result)
@@ -41,6 +43,25 @@ enum InsertionFitter {
             }
         }
         return result
+    }
+
+    // MARK: - Invisible characters
+
+    /// Characters that take no room. One Markdown editor reports an empty line as U+200B, so the text
+    /// before the cursor at the start of an empty line ends in "\n\u{200B}"; counted as a
+    /// letter, it gave the dictation a leading space.
+    private static let invisibles: Set<Unicode.Scalar> = ["\u{200B}", "\u{200C}", "\u{200D}", "\u{2060}", "\u{FEFF}"]
+
+    static func droppingInvisibleEnd(_ text: String) -> String {
+        var scalars = Substring(text).unicodeScalars
+        while let last = scalars.last, invisibles.contains(last) { scalars.removeLast() }
+        return String(scalars)
+    }
+
+    static func droppingInvisibleStart(_ text: String) -> String {
+        var scalars = Substring(text).unicodeScalars
+        while let first = scalars.first, invisibles.contains(first) { scalars.removeFirst() }
+        return String(scalars)
     }
 
     // MARK: - Sentence position

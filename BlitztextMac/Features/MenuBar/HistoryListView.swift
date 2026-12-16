@@ -3,12 +3,13 @@ import SwiftUI
 struct HistoryListView: View {
     @Bindable var appState: AppState
 
-    private static let relativeFormatter: RelativeDateTimeFormatter = {
+    /// In the UI language, so it changes with the language picker.
+    private static var relativeFormatter: RelativeDateTimeFormatter {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = UIText.locale
         formatter.unitsStyle = .short
         return formatter
-    }()
+    }
 
     var body: some View {
         let entries = appState.history.entries
@@ -17,14 +18,14 @@ struct HistoryListView: View {
             if appState.appSettings.historyRetention == .off {
                 emptyState(
                     icon: "clock.badge.xmark",
-                    title: "Verlauf ist aus",
-                    detail: "In den Einstellungen unter \u{201E}Einf\u{00FC}gen & Verlauf\u{201C} einschalten."
+                    title: L("Verlauf ist aus"),
+                    detail: L("In den Einstellungen unter \u{201E}Einf\u{00FC}gen & Verlauf\u{201C} einschalten.")
                 )
             } else if entries.isEmpty {
                 emptyState(
                     icon: "clock",
-                    title: "Noch nichts im Verlauf",
-                    detail: "Ergebnisse bleiben \(retentionHint) nur auf diesem Mac, verschl\u{00FC}sselt."
+                    title: L("Noch nichts im Verlauf"),
+                    detail: L("Ergebnisse bleiben \(retentionHint) nur auf diesem Mac, verschl\u{00FC}sselt.")
                 )
             } else {
                 ScrollView {
@@ -71,8 +72,8 @@ struct HistoryListView: View {
     private var retentionHint: String {
         switch appState.appSettings.historyRetention {
         case .off: return ""
-        case .day: return "24 Stunden"
-        case .week: return "7 Tage"
+        case .day: return L("24 Stunden")
+        case .week: return L("7 Tage")
         }
     }
 

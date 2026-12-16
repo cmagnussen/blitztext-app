@@ -1,8 +1,17 @@
 import Foundation
 
 /// What `WhisperDictation` does with Whisper's segments, kept apart from WhisperKit so the
-/// tests reach it: dropping invented segments at the end and spotting the lowercase style.
+/// tests reach it: dropping invented segments at the end, dropping invented phrases nobody
+/// said, and spotting the lowercase style.
 enum WhisperOutput {
+    struct Word: Equatable {
+        /// As WhisperKit gives it, with the space before it (" Vielen", " Dank.").
+        var text: String
+        /// Seconds in the audio Whisper decoded.
+        var start: Double
+        var end: Double
+    }
+
     struct Segment: Equatable {
         var text: String
         /// Seconds in the audio Whisper decoded.
@@ -10,6 +19,8 @@ enum WhisperOutput {
         var end: Double
         /// The 30-second window the segment came from (WhisperKit's `seek`).
         var window: Int
+        /// Word timestamps, empty when Whisper gave none.
+        var words: [Word] = []
     }
 
     static func text(_ segments: [Segment]) -> String {
@@ -57,6 +68,177 @@ enum WhisperOutput {
         }
         guard from < to else { return 0 }
         return Double(HallucinationFilter.VoicedRunMeter.longestRun(in: Array(levels[from..<to]), above: speechLevel)) * frameSeconds
+    }
+
+    // MARK: - Invented phrases anywhere
+
+    /// Pitch is looked for this far beyond a phrase's word timestamps, never into the
+    /// sentence before or after it.
+    static let phraseSlack = 0.15
+
+    /// Less voiced sound than this under a phrase (fewer than three 30 ms frames): nobody said
+    /// it. On the bench every spoken "Danke." or "Thank you." had three voiced frames or more,
+    /// most invented phrases over breaths and room tone none or two
+    /// (`scripts/whisper-filter/README.md`). In doubt a phrase stays.
+    static let minimumPhraseVoicedSeconds = 0.08
+
+    /// The segments without the sentences Whisper made up over a pause, a breath or room
+    /// noise, wherever they stand: at the end, in the middle after a thinking pause, or inside
+    /// a segment with real text ("... die Unterlagen. Vielen Dank."). Only sentences that are
+    /// a credit, a doubtful or a silence phrase (`HallucinationFilter.isSilencePhrase`) are
+    /// looked at, and one goes only when there is no voiced sound under its words
+    /// (`voicedSeconds` of the stretch, see `PitchMeter`). A "Danke."
+    /// that was said has a pitch and stays, also when Whisper places it a little off.
+    ///
+    /// Sentences end at ".", "!", "?" and "…" and at segment boundaries. A segment without word
+    /// timestamps counts as one sentence. When a segment's words do not add up to its text,
+    /// only a phrase that is the whole segment can go.
+    static func withoutUnheardPhrases(_ segments: [Segment], voicedSeconds: (Double, Double) -> Double) -> [Segment] {
+        struct Unit {
+            var segment: Int
+            /// Word indexes in the segment, or nil for the whole segment.
+            var words: Range<Int>?
+            var text: String
+            var start: Double
+            var end: Double
+        }
+        var units: [Unit] = []
+        for (index, segment) in segments.enumerated() {
+            let words = segment.words
+            guard !words.isEmpty, words.map(\.text).joined() == segment.text else {
+                units.append(Unit(segment: index, words: nil, text: segment.text, start: segment.start, end: segment.end))
+                continue
+            }
+            var first = 0
+            for (position, word) in words.enumerated() {
+                let last = position == words.count - 1
+                if last || endsSentence(word.text) {
+                    let range = first..<(position + 1)
+                    let text = words[range].map(\.text).joined()
+                    units.append(Unit(segment: index, words: range, text: text, start: words[first].start, end: word.end))
+                    first = position + 1
+                }
+            }
+        }
+
+        var dropped = Set<Int>()
+        for (position, unit) in units.enumerated() where HallucinationFilter.isSilencePhrase(unit.text) {
+            // Whole-segment units and units of a segment with timestamps are both fine; a part
+            // of a segment without matching words never becomes a unit.
+            let before = position > 0 ? units[position - 1].end : 0
+            let after = position + 1 < units.count ? units[position + 1].start : .infinity
+            let from = max(unit.start - phraseSlack, min(before, unit.start))
+            let to = min(unit.end + phraseSlack, max(after, unit.end))
+            if voicedSeconds(from, to) < minimumPhraseVoicedSeconds {
+                dropped.insert(position)
+            }
+        }
+        guard !dropped.isEmpty else { return segments }
+
+        var result: [Segment] = []
+        for (index, segment) in segments.enumerated() {
+            let own = units.enumerated().filter { $0.element.segment == index }
+            let kept = own.filter { !dropped.contains($0.offset) }
+            if kept.count == own.count {
+                result.append(segment)
+                continue
+            }
+            guard !kept.isEmpty else { continue }
+            var trimmed = segment
+            let ranges = kept.compactMap(\.element.words)
+            trimmed.words = ranges.flatMap { Array(segment.words[$0]) }
+            trimmed.text = trimmed.words.map(\.text).joined()
+            trimmed.start = trimmed.words.first?.start ?? segment.start
+            trimmed.end = trimmed.words.last?.end ?? segment.end
+            result.append(trimmed)
+        }
+        return result
+    }
+
+    private static func endsSentence(_ word: String) -> Bool {
+        guard let last = word.trimmingCharacters(in: .whitespaces).last else { return false }
+        return ".!?…".contains(last)
+    }
+
+    // MARK: - Pitch
+
+    /// Voiced sound in a stretch of audio: frames with a pitch between 70 and 400 Hz that are
+    /// louder than the room. Every spoken word has some (vowels, m, n, l); a breath, a sigh,
+    /// a click, a fan or room noise has none, however loud. The energy check alone counts a
+    /// breath close to the microphone as speech.
+    struct PitchMeter {
+        /// Lowest periodicity of a voiced frame: normalized autocorrelation at the pitch period.
+        /// Vowels reach 0.8 and more, breath and room noise stay below 0.4.
+        static let voicedPeriodicity: Float = 0.6
+        static let lowestPitch = 70.0
+        static let highestPitch = 400.0
+
+        private let samples: [Float]
+        private let sampleRate: Double
+        private let frameLength: Int
+        private let levels: [Float]
+        /// A voiced frame is louder than this: 9 dB above the noise floor, as the sound check of
+        /// `SilenceTrimmer`, so a faint hum in the room does not count.
+        private let soundLevel: Float
+
+        init(samples: [Float], sampleRate: Double = 16_000, levels: [Float]? = nil) {
+            self.samples = samples
+            self.sampleRate = sampleRate
+            frameLength = max(1, Int(sampleRate * 0.03))
+            let levels = levels ?? SilenceTrimmer.frameLevels(samples, frameLength: frameLength)
+            self.levels = levels
+            if levels.isEmpty {
+                soundLevel = HallucinationFilter.VoicedRunMeter.quietestLevel
+            } else {
+                let noiseFloor = levels.sorted()[levels.count / 10]
+                soundLevel = max(noiseFloor * SilenceTrimmer.aboveNoiseFloor, HallucinationFilter.VoicedRunMeter.quietestLevel)
+            }
+        }
+
+        var frameSeconds: Double { Double(frameLength) / sampleRate }
+
+        /// Seconds of voiced frames between `start` and `end`.
+        func voicedSeconds(from start: Double, to end: Double) -> Double {
+            let first = max(0, Int((start / frameSeconds).rounded(.down)))
+            let last = min(levels.count, Int((end / frameSeconds).rounded(.up)))
+            guard first < last else { return 0 }
+            var voiced = 0
+            for frame in first..<last where levels[frame] > soundLevel && periodicity(frame: frame) >= Self.voicedPeriodicity {
+                voiced += 1
+            }
+            return Double(voiced) * frameSeconds
+        }
+
+        /// Highest normalized autocorrelation of the frame for a pitch period between
+        /// `highestPitch` and `lowestPitch`, without the mean, corrected for the shorter overlap.
+        func periodicity(frame: Int) -> Float {
+            let start = frame * frameLength
+            guard start + frameLength <= samples.count else { return 0 }
+            var mean: Float = 0
+            for index in start..<(start + frameLength) { mean += samples[index] }
+            mean /= Float(frameLength)
+            var centered = [Float](repeating: 0, count: frameLength)
+            var energy: Float = 0
+            for index in 0..<frameLength {
+                let value = samples[start + index] - mean
+                centered[index] = value
+                energy += value * value
+            }
+            guard energy > 1e-10 else { return 0 }
+            let shortest = max(1, Int(sampleRate / Self.highestPitch))
+            let longest = min(frameLength - 1, Int(sampleRate / Self.lowestPitch))
+            guard shortest < longest else { return 0 }
+            var best: Float = 0
+            centered.withUnsafeBufferPointer { values in
+                for lag in shortest...longest {
+                    var sum: Float = 0
+                    for index in 0..<(frameLength - lag) { sum += values[index] * values[index + lag] }
+                    let corrected = sum * Float(frameLength) / Float(frameLength - lag)
+                    best = max(best, corrected / energy)
+                }
+            }
+            return best
+        }
     }
 
     // MARK: - Lowercase style

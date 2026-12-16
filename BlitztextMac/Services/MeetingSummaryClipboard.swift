@@ -33,7 +33,7 @@ enum MeetingSummaryClipboard {
 
     /// "Alles kopieren": title, summary as `html(_:)` sets it, then the transcript.
     static func everythingHTML(title: String, summary: String?, parts: [Part]) -> String {
-        document(heading(title) + (summary.map(blocks) ?? "") + heading("Transkript") + transcriptBlocks(parts))
+        document(heading(title) + (summary.map(blocks) ?? "") + heading(L("Transkript")) + transcriptBlocks(parts))
     }
 
     private static func transcriptBlocks(_ parts: [Part]) -> String {

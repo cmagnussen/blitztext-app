@@ -88,7 +88,7 @@ struct LiveNotesCard: View {
 
     private var status: String {
         guard let updatedAt = live.updatedAt else { return live.modelName ?? "" }
-        let time = updatedAt.formatted(date: .omitted, time: .shortened)
-        return live.modelName.map { "Stand \(time), \($0)" } ?? "Stand \(time)"
+        let time = updatedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: UIText.locale))
+        return live.modelName.map { L("Stand \(time), \($0)") } ?? L("Stand \(time)")
     }
 }

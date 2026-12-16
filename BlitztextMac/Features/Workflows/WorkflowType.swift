@@ -72,7 +72,7 @@ enum WorkflowType: Hashable, Identifiable, Codable, RawRepresentable {
     var displayName: String {
         switch self {
         case .tapTalk: return "Blitztext"
-        case .localTapTalk: return "Blitztext Lokal"
+        case .localTapTalk: return L("Blitztext Lokal")
         case .textImprover: return "Blitztext+"
         case .dampfAblassen: return "Blitztext $%&!"
         case .emojiText: return "Blitztext :)"
@@ -83,7 +83,7 @@ enum WorkflowType: Hashable, Identifiable, Codable, RawRepresentable {
     /// The name of an own mode; an empty name or a deleted mode shows as "Eigener Modus".
     static func customName(_ mode: CustomMode?) -> String {
         let name = mode?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.isEmpty ? "Eigener Modus" : name
+        return name.isEmpty ? L("Eigener Modus") : name
     }
 
     var icon: String {
@@ -99,12 +99,12 @@ enum WorkflowType: Hashable, Identifiable, Codable, RawRepresentable {
 
     var subtitle: String {
         switch self {
-        case .tapTalk: return "Sprache rein. Text raus."
-        case .localTapTalk: return "Sprache rein. Text raus."
-        case .textImprover: return "Gesprochen rein. Geschrieben raus."
-        case .dampfAblassen: return "Frust rein. Entspannt raus."
-        case .emojiText: return "Text rein. Emojis dazu."
-        case .custom: return "Dein Format, dein Prompt."
+        case .tapTalk: return L("Sprache rein. Text raus.")
+        case .localTapTalk: return L("Sprache rein. Text raus.")
+        case .textImprover: return L("Gesprochen rein. Geschrieben raus.")
+        case .dampfAblassen: return L("Frust rein. Entspannt raus.")
+        case .emojiText: return L("Text rein. Emojis dazu.")
+        case .custom: return L("Dein Format, dein Prompt.")
         }
     }
 

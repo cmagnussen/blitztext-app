@@ -213,6 +213,18 @@ enum HallucinationFilter {
         }
     }
 
+    // MARK: - Silence phrases
+
+    /// True for a sentence Whisper invents on silence, a breath or room noise: a credit, a
+    /// doubtful or a silence phrase ("Thank you.", "Vielen Dank.", "Продолжение следует...").
+    /// Such a sentence is only dropped when nothing was said under it, see
+    /// `WhisperOutput.withoutUnheardPhrases`.
+    static func isSilencePhrase(_ text: String) -> Bool {
+        let key = phraseKey(text)
+        guard !key.isEmpty else { return false }
+        return credits.contains(key) || doubtfulPhrases.contains(key) || silencePhrases.contains(key)
+    }
+
     /// Removes credits at the end of a transcript ("... bis morgen. Untertitel im Auftrag
     /// des ZDF, 2021."). Works on any engine's text, so Parakeet output is covered too.
     static func removingTrailingCredits(_ text: String) -> String {

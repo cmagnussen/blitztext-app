@@ -6,9 +6,14 @@ private let cohereLogger = Logger(subsystem: "app.blitztext.mac", category: "Rec
 
 /// Cohere Transcribe 2.0 Nano and 2.0 (Cohere Labs, Apache-2.0) via FluidAudio, as opt-in
 /// models for dictation and audio files. Encoder and decoder run on the Neural Engine, so
-/// only Apple Silicon gets them. Parakeet Ultra stays the default and keeps meetings: Cohere
-/// has no word timestamps in FluidAudio yet, and meetings place every word with a person by
-/// its time.
+/// only Apple Silicon gets them. Parakeet Ultra stays the default and keeps meetings (whether
+/// Cohere's word timestamps from FluidAudio 0.18.7 are good enough for them is a later
+/// decision).
+///
+/// Nano downloads the files of one pinned commit, each checked with size and SHA-256
+/// (`CohereNanoFiles`, `CohereNanoDownload`), the same way as on the iPhone. Macs with the
+/// earlier export from 1.20 (downloaded through FluidAudio into
+/// `cohere-transcribe-2.0-nano/q8`) keep it until the new one is there (`upgrade`).
 actor CohereTranscriber {
     static let shared = CohereTranscriber()
 
@@ -30,8 +35,10 @@ actor CohereTranscriber {
     static let withdrawnModelNames = ["cohere-transcribe-2.0"]
 
     /// Removes the 2B download of a preview build (about 4.3 GB): its folder under
-    /// `models/cohere` and an unfinished download. Nothing else in `models/cohere` is touched.
+    /// `models/cohere` and an unfinished download, and an unfinished Nano download of 1.20.
+    /// Nothing else in `models/cohere` is touched.
     static func removeWithdrawnDownloads() {
+        nanoInstall.removeLeftovers()
         let fileManager = FileManager.default
         let folders = [
             parentDirectory.appendingPathComponent(CohereAsrConfig.Model.transcribe2.repo.folderName, isDirectory: true),
@@ -56,19 +63,39 @@ actor CohereTranscriber {
         AppSupportPaths.localModelsDirectoryURL.appendingPathComponent("cohere", isDirectory: true)
     }
 
-    static func directory(for model: CohereSpeechModel) -> URL {
-        parentDirectory.appendingPathComponent(model.repo.folderName, isDirectory: true)
+    /// Nano: the pinned export in `models/cohere/nano/q8-<commit>`, downloading next to it;
+    /// the earlier export of 1.20 where FluidAudio put it, and its unfinished download.
+    static var nanoInstall: CohereNanoInstall {
+        let earlier = parentDirectory.appendingPathComponent(CohereAsrConfig.Model.transcribe2Nano.repo.folderName, isDirectory: true)
+        return CohereNanoInstall(
+            parent: parentDirectory.appendingPathComponent("nano", isDirectory: true),
+            // FluidAudio's folder is "cohere-transcribe-2.0-nano/q8"; the whole folder goes.
+            previous: [.init(files: earlier, folder: earlier.deletingLastPathComponent())],
+            leftovers: [
+                parentDirectory.appendingPathComponent("download", isDirectory: true)
+                    .appendingPathComponent(CohereSpeechModel.nano.rawValue, isDirectory: true),
+            ]
+        )
     }
 
-    /// Where a download lands first. An interrupted download resumes in here; only a complete
-    /// one moves into place, so a half folder is never loaded.
-    private static func stagingParent(for model: CohereSpeechModel) -> URL {
-        parentDirectory.appendingPathComponent("download", isDirectory: true)
-            .appendingPathComponent(model.rawValue, isDirectory: true)
+    /// The folder in use, or where the pinned export goes before anything is downloaded.
+    static func directory(for model: CohereSpeechModel) -> URL {
+        switch model {
+        case .nano: nanoInstall.installedDirectory ?? nanoInstall.currentDirectory
+        }
     }
 
     static func isInstalled(_ model: CohereSpeechModel) -> Bool {
-        CohereSpeechModel.isComplete(directory(for: model))
+        switch model {
+        case .nano: nanoInstall.installed != nil
+        }
+    }
+
+    /// The earlier export is in use; `upgrade` replaces it.
+    static func needsUpgrade(_ model: CohereSpeechModel) -> Bool {
+        switch model {
+        case .nano: nanoInstall.needsUpgrade
+        }
     }
 
     private let pipeline = CoherePipeline()
@@ -88,29 +115,12 @@ actor CohereTranscriber {
             return try await running.value
         }
         let task = Task<Void, Error> {
-            guard !Self.isInstalled(model) else { return }
-            let stagingParent = Self.stagingParent(for: model)
-            let staged = stagingParent.appendingPathComponent(model.repo.folderName, isDirectory: true)
-            try FileManager.default.createDirectory(at: stagingParent, withIntermediateDirectories: true)
-            // FluidAudio takes a token only from the environment, which this empties.
+            let install = Self.nanoInstall
+            guard install.installed != .current else { return }
+            try FileManager.default.createDirectory(at: install.parent, withIntermediateDirectories: true)
+            // No token is sent; this also keeps FluidAudio's own downloads anonymous.
             HuggingFaceAccess.prepare()
-            try await ModelHub.download(model.repo, to: stagingParent) { progress in
-                // A plain download reports up to 0.5; the second half is the compile step of
-                // a load, which comes later.
-                let fraction = progress.fractionCompleted * 2
-                progressHandler(fraction.isFinite ? min(max(fraction, 0), 1) : 0)
-            }
-            guard CohereSpeechModel.isComplete(staged) else {
-                throw LocalTranscriptionError.downloadedModelInvalid(model.rawValue)
-            }
-            let target = Self.directory(for: model)
-            let fileManager = FileManager.default
-            try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fileManager.fileExists(atPath: target.path) {
-                try fileManager.removeItem(at: target)
-            }
-            try fileManager.moveItem(at: staged, to: target)
-            try? fileManager.removeItem(at: stagingParent)
+            try await CohereNanoDownload.run(into: install, registry: ModelRegistry.baseURL, progress: progressHandler)
         }
         downloadTasks[model] = task
         defer { downloadTasks[model] = nil }
@@ -120,6 +130,35 @@ actor CohereTranscriber {
 
     func prepare(_ model: CohereSpeechModel) async throws {
         _ = try await loadedModels(model)
+    }
+
+    /// Replaces the earlier export with the pinned one (FluidAudio #1242: the earlier one
+    /// decodes garbage on some Neural Engines). The weights are copied from the installed
+    /// model, so only about 1.5 MB comes from the network. Dictation keeps the earlier files
+    /// until the new ones are complete. When Nano is the chosen model (`loadNow`), the new
+    /// files load before the earlier ones go; if they do not load, the earlier ones stay.
+    func upgrade(_ model: CohereSpeechModel, loadNow: Bool) async throws {
+        guard Self.needsUpgrade(model) else { return }
+        try await download(model) { _ in }
+        unload()
+        if loadNow {
+            try await prepare(model)
+        }
+        Self.nanoInstall.removePreviousIfReplaced()
+    }
+
+    /// Removes every Cohere download from this Mac (Settings > Modelle): the model in use, an
+    /// earlier export, unfinished downloads, everything under `models/cohere`, as "Nano
+    /// entfernen" on the iPhone. A download still running (also the background upgrade) is
+    /// cancelled and ends first, and the model goes from memory.
+    func removeDownloads() async throws {
+        let running = Array(downloadTasks.values)
+        running.forEach { $0.cancel() }
+        for task in running {
+            _ = try? await task.value
+        }
+        unload()
+        try SpeechModelRemoval.remove([Self.parentDirectory])
     }
 
     /// Frees the loaded model when another model is chosen.

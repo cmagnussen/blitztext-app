@@ -4,7 +4,7 @@ import SwiftUI
 /// or right after the first dictation for people who only use the shortcuts.
 enum WhatsNew {
     /// Bump together with the items when a release deserves a note.
-    static let version = "1.20.1"
+    static let version = "1.21"
 
     struct Item: Identifiable {
         let icon: String
@@ -13,53 +13,58 @@ enum WhatsNew {
         var id: String { title }
     }
 
-    static let items: [Item] = [
+    static var items: [Item] { [
         Item(
-            icon: "menubar.rectangle",
-            title: "Men\u{00FC}",
-            detail: "Klappst du die Modellliste auf, bleibt das Fenster unter dem Symbol in der Men\u{00FC}leiste."
+            icon: "globe",
+            title: L("Englisch"),
+            detail: L("Blitztext gibt es jetzt auch auf Englisch. Die Sprache stellst du unter Einstellungen, Allgemein, Sprache um.")
         ),
         Item(
-            icon: "waveform.circle",
-            title: "Cohere Transcribe",
-            detail: "Im Men\u{00FC} unter Modell steht jetzt Cohere Transcribe 2 Nano zur Wahl, jedes Modell mit Balken f\u{00FC}r Genauigkeit und Tempo. Nano macht weniger Fehler als Parakeet, ist daf\u{00FC}r langsamer. Parakeet bleibt Standard, hat den Stern und macht weiter die Meetings."
+            icon: "person.wave.2",
+            title: L("Wer gerade spricht"),
+            detail: L("W\u{00E4}hrend ein Meeting l\u{00E4}uft, markierst du, wer spricht: auf der Meeting-Seite oder mit einem Rechtsklick auf die Aufnahmeanzeige. Die Namen stehen danach im Transkript und in der Zusammenfassung.")
         ),
         Item(
-            icon: "person.2.wave.2",
-            title: "Meetings aus Audiodateien",
-            detail: "Ein Interview oder ein aufgezeichnetes Telefonat wertest du jetzt wie ein Meeting aus, die Personen getrennt. Unter Meetings mit \u{201E}Audiodatei auswerten\u{201C}, die Datei bleibt unver\u{00E4}ndert."
+            icon: "character.book.closed",
+            title: L("Ersetzungen"),
+            detail: L("Eine Ersetzung darf jetzt mehrere Zeilen haben, etwa ein Gru\u{00DF} mit Namen. Ein Klick auf eine Ersetzung \u{00F6}ffnet sie zum Bearbeiten. Hast du fr\u{00FC}her \u{201E}\\n\u{201C} hineingeschrieben, \u{00F6}ffne die Ersetzung einmal und setz dort einen echten Zeilenumbruch.")
         ),
         Item(
-            icon: "doc.richtext",
-            title: "Meetings kopieren und sichern",
-            detail: "\u{201E}Transkript kopieren\u{201C} und \u{201E}Alles kopieren\u{201C} f\u{00FC}gen einen Absatz je Person mit fettem Namen ein. Daneben sicherst du das Ergebnis als Markdown-Datei, unverschl\u{00FC}sselt."
-        ),
-        Item(
-            icon: "arrow.triangle.2.circlepath",
-            title: "Parakeet Ultra statt Whisper Small",
-            detail: "Whisper Small gibt es nicht mehr. Wer es genutzt hat, diktiert jetzt mit Parakeet Ultra, genauer und schneller. Whisper Large v3 Turbo bleibt."
+            icon: "externaldrive",
+            title: L("Modelle entfernen"),
+            detail: L("Unter Einstellungen, Modelle siehst du jedes geladene Modell f\u{00FC}r die Spracherkennung mit seiner Gr\u{00F6}\u{00DF}e. Whisper und Cohere Nano kannst du dort entfernen, Parakeet bleibt.")
         ),
         Item(
             icon: "waveform",
             title: "Whisper",
-            detail: "Nach einer Denkpause erfindet Whisper am Ende kein \u{201E}Thank you\u{201C} mehr. Kommt ein Diktat ganz klein geschrieben heraus, versucht Blitztext es noch einmal mit Gro\u{00DF}buchstaben."
+            detail: L("Ein \u{201E}Thank you\u{201C}, das niemand gesagt hat, schreibt Whisper jetzt viel seltener, auch mitten im Text.")
         ),
         Item(
-            icon: "return",
-            title: "Enter",
-            detail: "Auf Wunsch dr\u{00FC}ckt Blitztext nach dem Einf\u{00FC}gen Enter, etwa im Chat oder in der Suche. Du schaltest das je Modus unter Einstellungen, Modi ein."
+            icon: "lock.shield",
+            title: "macOS 27.3",
+            detail: L("Ab macOS 27.3 hei\u{00DF}t die Freigabe zum Einf\u{00FC}gen anders. Blitztext zeigt dir die neuen Schritte. Reicht die Freigabe nicht, bleibt das Diktat in der Zwischenablage.")
+        ),
+        Item(
+            icon: "square.grid.2x2",
+            title: L("Modi"),
+            detail: L("Hast du sechs oder mehr Modi, zeigt die Hauptseite die vier, die du am meisten nutzt. Die anderen findest du unter \u{201E}Weitere Modi\u{201C}.")
+        ),
+        Item(
+            icon: "mic",
+            title: L("Mikrofon"),
+            detail: L("Steckst du ein Mikrofon ein und macOS nimmt es als Standard, diktiert Blitztext damit, bis du es wieder trennst. Ein USB-Mikrofon an einem anderen Anschluss erkennt Blitztext wieder.")
+        ),
+        Item(
+            icon: "checkmark.seal",
+            title: "Cohere Nano",
+            detail: L("Nano bekommt neu exportierte Modelldateien. Mit den alten kam auf manchen Macs nur Unsinn heraus. Hast du Nano geladen, tauscht Blitztext die Dateien im Hintergrund aus, ohne Datenlimit und mit nur etwa 1,5 MB Download.")
         ),
         Item(
             icon: "text.cursor",
-            title: "Weiterschreiben",
-            detail: "Endet ein Diktat am Ende eines mehrzeiligen Textfelds, setzt Blitztext ein Leerzeichen dahinter. So schreibst du gleich weiter."
+            title: L("Kleinigkeiten"),
+            detail: L("Nach einem F\u{00FC}llwort am Satzanfang bleibt der Gro\u{00DF}buchstabe. In manchen Editoren beginnt eine Zeile nicht mehr mit einem Leerzeichen.")
         ),
-        Item(
-            icon: "doc.on.clipboard",
-            title: "Zwischenablage",
-            detail: "Findet ein Diktat kein Textfeld, bleibt der Text in der Zwischenablage, und Blitztext sagt es dir."
-        ),
-    ]
+    ]}
 }
 
 struct WhatsNewView: View {
@@ -106,14 +111,14 @@ struct WhatsNewView: View {
                 if !appState.isConfigured {
                     NoticeRow(
                         icon: "arrow.down.circle",
-                        title: "Noch ein Schritt",
-                        detail: "Lade einmal ein Modell f\u{00FC}r die Spracherkennung, sonst kann Blitztext nicht transkribieren."
+                        title: L("Noch ein Schritt"),
+                        detail: L("Lade einmal ein Modell f\u{00FC}r die Spracherkennung, sonst kann Blitztext nicht transkribieren.")
                     )
                 } else if !appState.canRewrite {
                     NoticeRow(
                         icon: "key",
-                        title: "KI-Modi einrichten",
-                        detail: "Ohne Apple Intelligence brauchen Blitztext+, $%&! und :) einen eigenen API-Key."
+                        title: L("KI-Modi einrichten"),
+                        detail: L("Ohne Apple Intelligence brauchen Blitztext+, $%&! und :) einen eigenen API-Key.")
                     )
                 }
             }
