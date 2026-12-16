@@ -212,4 +212,38 @@ final class DictionaryTransferTests: XCTestCase {
         XCTAssertEqual(R(addedTerms: 0, addedReplacements: 0, found: 7).message, "Alles davon steht schon im Wörterbuch.")
         XCTAssertTrue(R().message.hasPrefix("Im Text steht kein Wörterbuch."))
     }
+
+    // MARK: Several lines
+
+    func testFormatWritesLineBreaksAsEscapes() {
+        let text = DictionaryTransfer.format(terms: [], replacements: [rule("Grußformel", "Gute Grüße\nAnna")])
+        XCTAssertEqual(text, "Grußformel -> Gute Grüße\\nAnna")
+    }
+
+    func testRoundTripKeepsLineBreaksAndBackslashes() {
+        let rules = [
+            rule("Grußformel", "Gute Grüße\nAnna\nBlackboat"),
+            rule("Windows", "Gute Grüße\r\nAnna"),
+            rule("Pfad", "C:\\new\\Ordner"),
+            rule("Escape", "ein \\n bleibt Text"),
+        ]
+        let parsed = DictionaryTransfer.parse(DictionaryTransfer.format(terms: ["Blackboat"], replacements: rules))
+        XCTAssertEqual(parsed.terms, ["Blackboat"])
+        XCTAssertEqual(parsed.replacements, [
+            rule("Grußformel", "Gute Grüße\nAnna\nBlackboat"),
+            rule("Windows", "Gute Grüße\nAnna"),
+            rule("Pfad", "C:\\new\\Ordner"),
+            rule("Escape", "ein \\n bleibt Text"),
+        ])
+    }
+
+    func testParseReadsTypedLineBreakEscape() {
+        let parsed = DictionaryTransfer.parse("gs -> Gute Grüße\\nAnna")
+        XCTAssertEqual(parsed.replacements, [rule("gs", "Gute Grüße\nAnna")])
+    }
+
+    func testParseKeepsOtherBackslashes() {
+        let parsed = DictionaryTransfer.parse("smiley -> ¯\\_(ツ)_/¯\nende -> Schluss\\")
+        XCTAssertEqual(parsed.replacements, [rule("smiley", "¯\\_(ツ)_/¯"), rule("ende", "Schluss\\")])
+    }
 }

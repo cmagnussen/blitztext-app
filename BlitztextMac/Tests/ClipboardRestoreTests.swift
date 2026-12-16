@@ -444,6 +444,57 @@ final class ClipboardPasteServiceTests: XCTestCase {
         XCTAssertEqual(pasteboard.string(forType: .string), "Neu kopiert")
         service.settleNow()
     }
+
+    // MARK: Grant for chosen apps only (macOS 27.3)
+
+    /// Measured on 27.3: Cmd+V is dropped, yet something reads the clipboard about a second
+    /// later. That read must not bring the old clipboard back.
+    func testKeepingTranscriptSurvivesReadsAndNeverRestores() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: fast)
+        var shortcutSent = false
+        let kept = service.pasteKeepingTranscript("Diktat") {
+            shortcutSent = true
+            XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+        }
+        XCTAssertTrue(kept)
+        XCTAssertTrue(shortcutSent)
+        let ownChangeCount = pasteboard.changeCount
+
+        // Something reads, several times, well past the hold and quiet times.
+        for _ in 0..<3 {
+            XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(pasteboard.changeCount, ownChangeCount)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+        let types = pasteboard.types ?? []
+        for marker in ClipboardPasteService.historyMarkers {
+            XCTAssertTrue(types.contains(marker), marker.rawValue)
+        }
+
+        // Nothing pending: quitting leaves it too.
+        service.settleNow()
+        XCTAssertEqual(pasteboard.changeCount, ownChangeCount)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Diktat")
+    }
+
+    func testKeepingTranscriptSettlesAnEarlierPasteFirst() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        put("Vorher", on: pasteboard)
+
+        let service = ClipboardPasteService(pasteboard: pasteboard, timings: fast)
+        service.paste("Erstes Diktat") {
+            XCTAssertEqual(pasteboard.string(forType: .string), "Erstes Diktat")
+        }
+        service.pasteKeepingTranscript("Zweites Diktat") {}
+        service.settleNow()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Zweites Diktat")
+    }
 }
 
 /// A promise that never delivers its data.

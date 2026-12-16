@@ -778,6 +778,46 @@
     ]
   },
   {
+    "group": "testMultiLineReplacementKeepsLineBreaksAndDropsFinalPeriod",
+    "replacements": [
+      {
+        "spoken": "Grußformel",
+        "written": "Gute Grüße\nAnna"
+      },
+      {
+        "spoken": "zum beispiel",
+        "written": "z. B."
+      },
+      {
+        "spoken": "en acht en",
+        "written": "n8n"
+      }
+    ],
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Danke dir. Grußformel.",
+        "expected": "Danke dir. Gute Grüße\nAnna"
+      },
+      {
+        "input": "Danke dir. Grußformel. ",
+        "expected": "Danke dir. Gute Grüße\nAnna"
+      },
+      {
+        "input": "Grußformel. Danke dir.",
+        "expected": "Gute Grüße\nAnna. Danke dir."
+      },
+      {
+        "input": "Das gilt zum Beispiel.",
+        "expected": "Das gilt z. B."
+      },
+      {
+        "input": "Das läuft in en acht en.",
+        "expected": "Das läuft in n8n."
+      }
+    ]
+  },
+  {
     "dictionary": [
       "cloud",
       "blackbox",
@@ -1119,6 +1159,119 @@
       {
         "input": "MASSE",
         "expected": "Breite"
+      }
+    ]
+  },
+  {
+    "group": "testFillerAtSentenceStartHandsItsCapitalToTheNextWord",
+    "removeFillers": true,
+    "correctTerms": false,
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Ich hätte nie gedacht, dass er das geschafft hätte. Ähm, alle Achtung.",
+        "expected": "Ich hätte nie gedacht, dass er das geschafft hätte. Alle Achtung."
+      },
+      {
+        "input": "Das passt! Äh, dann bis morgen.",
+        "expected": "Das passt! Dann bis morgen."
+      },
+      {
+        "input": "Kommst du? Ähm, ich frage nur.",
+        "expected": "Kommst du? Ich frage nur."
+      },
+      {
+        "input": "Das ist gut. ähm, alle sind da.",
+        "expected": "Das ist gut. Alle sind da."
+      },
+      {
+        "input": "Das war's. Äh, ähm, weiter geht's.",
+        "expected": "Das war's. Weiter geht's."
+      },
+      {
+        "input": "Er sagte: „Das geht.“ Ähm, dann gingen wir.",
+        "expected": "Er sagte: „Das geht.“ Dann gingen wir."
+      },
+      {
+        "input": "Erster Punkt.\nÄhm, zweiter Punkt.",
+        "expected": "Erster Punkt.\nZweiter Punkt."
+      },
+      {
+        "input": "Einkaufen\näh, milch holen",
+        "expected": "Einkaufen\nMilch holen"
+      }
+    ]
+  },
+  {
+    "group": "testFillerInsideASentenceLeavesTheNextWordAlone",
+    "removeFillers": true,
+    "correctTerms": false,
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "Wir sollten ähm alle Punkte prüfen.",
+        "expected": "Wir sollten alle Punkte prüfen."
+      },
+      {
+        "input": "Nimm z. B. ähm das Angebot.",
+        "expected": "Nimm z. B. das Angebot."
+      },
+      {
+        "input": "Nimm z.B. ähm das Angebot.",
+        "expected": "Nimm z.B. das Angebot."
+      },
+      {
+        "input": "Äpfel, Birnen usw. ähm und Kirschen.",
+        "expected": "Äpfel, Birnen usw. und Kirschen."
+      },
+      {
+        "input": "Das dauert ca. ähm eine Woche.",
+        "expected": "Das dauert ca. eine Woche."
+      },
+      {
+        "input": "Wir sehen uns am 3. ähm Mai.",
+        "expected": "Wir sehen uns am 3. Mai."
+      },
+      {
+        "input": "Ich dachte... ähm, vielleicht später.",
+        "expected": "Ich dachte... vielleicht später."
+      },
+      {
+        "input": "Ich dachte… ähm, vielleicht später.",
+        "expected": "Ich dachte… vielleicht später."
+      },
+      {
+        "input": "Der Plan lautet: ähm, alle kommen.",
+        "expected": "Der Plan lautet: alle kommen."
+      },
+      {
+        "input": "ähm, alle sind da",
+        "expected": "alle sind da"
+      },
+      {
+        "input": "Das ist fertig. Ähm, iPhone-Version folgt.",
+        "expected": "Das ist fertig. iPhone-Version folgt."
+      },
+      {
+        "input": "Das ist fertig. Ähm, 20 Leute kommen.",
+        "expected": "Das ist fertig. 20 Leute kommen."
+      }
+    ]
+  },
+  {
+    "group": "testEnglishFillerAtSentenceStart",
+    "language": "en",
+    "removeFillers": true,
+    "correctTerms": false,
+    "rule": "pipeline",
+    "cases": [
+      {
+        "input": "That works. Um, let us go.",
+        "expected": "That works. Let us go."
+      },
+      {
+        "input": "I think, um, we should wait.",
+        "expected": "I think, we should wait."
       }
     ]
   }

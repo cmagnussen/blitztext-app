@@ -232,15 +232,15 @@ struct TranscriptionSettings: Codable {
 
     /// The choices offered in the settings. Parakeet Ultra covers 25 European languages;
     /// the list names the common ones, the automatic option covers the rest.
-    static let languageOptions: [(code: String, label: String)] = [
-        ("de", "Deutsch"),
-        ("en", "Englisch"),
-        ("fr", "Französisch"),
-        ("es", "Spanisch"),
-        ("it", "Italienisch"),
-        ("nl", "Niederländisch"),
-        (automaticLanguage, "Automatisch erkennen"),
-    ]
+    static var languageOptions: [(code: String, label: String)] { [
+        ("de", L("Deutsch")),
+        ("en", L("Englisch")),
+        ("fr", L("Französisch")),
+        ("es", L("Spanisch")),
+        ("it", L("Italienisch")),
+        ("nl", L("Niederländisch")),
+        (automaticLanguage, L("Automatisch erkennen")),
+    ]}
 
     var usesAutomaticLanguage: Bool { language == Self.automaticLanguage }
 }

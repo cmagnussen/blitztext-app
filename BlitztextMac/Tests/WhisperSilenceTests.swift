@@ -195,6 +195,122 @@ final class WhisperSilenceTests: XCTestCase {
         XCTAssertEqual(kept, segments)
     }
 
+    // MARK: - Invented phrases anywhere
+
+    /// Breath and room noise: loud, but without a pitch.
+    private func breath(_ seconds: Double, level: Float = 0.05) -> [Float] {
+        (0..<Int(seconds * rate)).map { _ in Float.random(in: -level...level) }
+    }
+
+    private func words(_ text: String, from start: Double, to end: Double) -> [WhisperOutput.Word] {
+        let parts = text.split(separator: " ", omittingEmptySubsequences: true)
+        let step = (end - start) / Double(max(parts.count, 1))
+        return parts.enumerated().map { index, part in
+            WhisperOutput.Word(text: " " + part, start: start + Double(index) * step, end: start + Double(index + 1) * step)
+        }
+    }
+
+    private func segment(_ text: String, _ start: Double, _ end: Double, window: Int = 0, timed: Bool = true) -> WhisperOutput.Segment {
+        WhisperOutput.Segment(text: " " + text, start: start, end: end, window: window, words: timed ? words(text, from: start, to: end) : [])
+    }
+
+    private func segment(_ parts: [(String, Double, Double)], window: Int = 0) -> WhisperOutput.Segment {
+        let timed = parts.flatMap { words($0.0, from: $0.1, to: $0.2) }
+        return WhisperOutput.Segment(
+            text: timed.map(\.text).joined(), start: parts.first?.1 ?? 0, end: parts.last?.2 ?? 0, window: window, words: timed
+        )
+    }
+
+    private func filtered(_ segments: [WhisperOutput.Segment], over samples: [Float]) -> String {
+        let pitch = WhisperOutput.PitchMeter(samples: samples)
+        return WhisperOutput.text(WhisperOutput.withoutUnheardPhrases(segments, voicedSeconds: pitch.voicedSeconds))
+    }
+
+    func testPitchMeterHearsVoiceNotBreath() {
+        let recording = noise(0.5) + speech(1) + noise(1) + breath(1) + noise(0.5)
+        let pitch = WhisperOutput.PitchMeter(samples: recording)
+        XCTAssertEqual(pitch.voicedSeconds(from: 0.5, to: 1.5), 1, accuracy: 0.06)
+        // Breath at -26 dBFS: far above the speech check's level, no pitch.
+        XCTAssertEqual(pitch.voicedSeconds(from: 2.5, to: 3.5), 0)
+        XCTAssertEqual(pitch.voicedSeconds(from: 1.6, to: 2.4), 0)
+        XCTAssertEqual(pitch.voicedSeconds(from: 3, to: 2), 0)
+        XCTAssertEqual(WhisperOutput.PitchMeter(samples: []).voicedSeconds(from: 0, to: 1), 0)
+        // The energy check alone hears the breath as a word.
+        XCTAssertGreaterThan(HallucinationFilter.longestVoicedRun(noise(0.5) + breath(1) + noise(0.5)), 0.5)
+    }
+
+    func testDropsAThankYouOverABreathAtTheEnd() {
+        // The breath after the last sentence passes the energy check of the invented ending.
+        let recording = noise(0.3) + speech(2.2) + noise(1) + breath(0.6) + noise(0.5)
+        let segments = [segment("Bitte schick mir die Unterlagen.", 0.3, 2.5), segment("Thank you.", 3.4, 4.1)]
+        let levels = SilenceTrimmer.frameLevels(recording, frameLength: 480)
+        let ending = WhisperOutput.withoutInventedEnding(segments, levels: levels, speechLevel: HallucinationFilter.VoicedRunMeter.speechLevel(levels))
+        XCTAssertEqual(ending, segments)
+        XCTAssertEqual(filtered(segments, over: recording), " Bitte schick mir die Unterlagen.")
+    }
+
+    func testDropsAThankYouInsideASegmentWithText() {
+        let recording = noise(0.3) + speech(2.2) + noise(1.2) + breath(0.5) + noise(0.4)
+        let segments = [segment([("Bitte schick mir die Unterlagen.", 0.3, 2.5), ("Vielen Dank.", 3.5, 4.1)])]
+        let kept = WhisperOutput.withoutUnheardPhrases(segments, voicedSeconds: WhisperOutput.PitchMeter(samples: recording).voicedSeconds)
+        XCTAssertEqual(WhisperOutput.text(kept), " Bitte schick mir die Unterlagen.")
+        XCTAssertEqual(kept.first?.end ?? 0, 2.5, accuracy: 0.001)
+        XCTAssertEqual(kept.first?.words.count, 5)
+    }
+
+    func testDropsAThankYouAfterAPauseInTheMiddle() {
+        let recording = noise(0.3) + speech(2) + noise(2.5) + speech(2) + noise(0.5)
+        let segments = [
+            segment("Der Termin ist verschoben.", 0.3, 2.3),
+            segment("Danke.", 3.0, 3.6),
+            segment("Neuer Termin ist Mittwoch.", 4.8, 6.8),
+        ]
+        XCTAssertEqual(filtered(segments, over: recording), " Der Termin ist verschoben. Neuer Termin ist Mittwoch.")
+    }
+
+    func testKeepsASpokenThankYouAnywhere() {
+        // Said at the end after a pause, in the middle, and right after a sentence.
+        let recording = noise(0.3) + speech(2) + noise(1.5) + speech(0.5) + noise(1.5) + speech(2) + noise(0.1) + speech(0.4) + noise(0.5)
+        let segments = [
+            segment("Der Termin ist verschoben.", 0.3, 2.3),
+            segment("Danke.", 3.8, 4.3),
+            segment([("Neuer Termin ist Mittwoch.", 5.8, 7.8), ("Thank you.", 7.9, 8.3)]),
+        ]
+        XCTAssertEqual(filtered(segments, over: recording), WhisperOutput.text(segments))
+    }
+
+    func testKeepsASpokenThankYouWithTimestampsALittleOff() {
+        // Whisper puts the words 0.2 s after the voice starts and runs on into the silence.
+        let recording = noise(0.3) + speech(2) + noise(1.5) + speech(0.4) + noise(1.5)
+        let segments = [segment("Der Termin ist verschoben.", 0.3, 2.3), segment("Vielen Dank.", 4.0, 4.6)]
+        XCTAssertEqual(filtered(segments, over: recording), WhisperOutput.text(segments))
+        // A quick "Danke." with 0.15 s of voice, placed a little late.
+        let quick = noise(0.3) + speech(2) + noise(1.5) + speech(0.15) + noise(1.5)
+        let short = [segment("Der Termin ist verschoben.", 0.3, 2.3), segment("Danke.", 3.85, 4.1)]
+        XCTAssertEqual(filtered(short, over: quick), WhisperOutput.text(short))
+    }
+
+    func testOnlyKnownPhrasesGo() {
+        let recording = noise(0.3) + speech(2) + noise(1) + breath(1) + noise(0.5)
+        let segments = [segment("Der Termin ist verschoben.", 0.3, 2.3), segment("Bitte trag das ein.", 3.3, 4.3)]
+        XCTAssertEqual(filtered(segments, over: recording), WhisperOutput.text(segments))
+        // A phrase inside a longer sentence is no invented sentence.
+        let thanks = [segment("Vielen Dank für die Unterlagen.", 3.3, 4.3)]
+        XCTAssertEqual(filtered(thanks, over: recording), WhisperOutput.text(thanks))
+    }
+
+    func testWithoutMatchingWordsOnlyAWholeSegmentGoes() {
+        let recording = noise(0.3) + speech(2) + noise(1) + breath(1) + noise(0.5)
+        // Words that do not add up to the text: the segment stays whole.
+        var mixed = segment([("Der Termin ist verschoben.", 0.3, 2.3), ("Thank you.", 3.3, 4.3)])
+        mixed.text = " Der Termin ist verschoben. Thank you!"
+        XCTAssertEqual(filtered([mixed], over: recording), mixed.text)
+        // No word timestamps at all: a phrase that is its own segment still goes.
+        let untimed = [segment("Der Termin ist verschoben.", 0.3, 2.3, timed: false), segment("Thank you.", 3.3, 4.3, timed: false)]
+        XCTAssertEqual(filtered(untimed, over: recording), " Der Termin ist verschoben.")
+        XCTAssertEqual(WhisperOutput.withoutUnheardPhrases([], voicedSeconds: { _, _ in 0 }), [])
+    }
+
     // MARK: - Lowercase style
 
     func testSpotsTheLowercaseStyle() throws {

@@ -14,9 +14,9 @@ enum GermanVariant: String, Codable, CaseIterable, Identifiable {
     /// "Automatisch" names the one of the other two it stands for on this Mac.
     func label(systemIsSwiss: Bool = GermanVariant.systemIsSwiss) -> String {
         switch self {
-        case .automatic: return systemIsSwiss ? "Automatisch (Schweiz)" : "Automatisch (Deutsch)"
-        case .standard: return "Deutsch"
-        case .swiss: return "Deutsch (Schweiz)"
+        case .automatic: return systemIsSwiss ? L("Automatisch (Schweiz)") : L("Automatisch (Deutsch)")
+        case .standard: return L("Deutsch")
+        case .swiss: return L("Deutsch (Schweiz)")
         }
     }
 
@@ -36,7 +36,7 @@ enum GermanVariant: String, Codable, CaseIterable, Identifiable {
     /// (Schweiz)". The keyboard layout does not count; it changes per window, and many
     /// people in Switzerland type on other layouts.
     static var systemIsSwiss: Bool {
-        isSwiss(locale: .autoupdatingCurrent, preferredLanguages: Locale.preferredLanguages)
+        isSwiss(locale: .autoupdatingCurrent, preferredLanguages: SystemLanguages.preferred)
     }
 
     /// `locale.region` honours a region set apart from the language ("de_DE@rg=chzzzz").
@@ -53,11 +53,27 @@ enum GermanVariant: String, Codable, CaseIterable, Identifiable {
 
     /// The text under the setting "Schreibweise" in both apps; `system` is "macOS" or "iOS".
     static func explanation(system: String) -> String {
-        "Deutsch (Schweiz) schreibt ss statt \u{00DF}, gliedert grosse Zahlen mit Apostroph (12\u{2019}500), Betr\u{00E4}ge mit Punkt (CHF 23.50) und Anf\u{00FC}hrungszeichen als \u{00AB}\u{2026}\u{00BB}, auch in den KI-Modi und Meeting-Zusammenfassungen. Schweizer W\u{00F6}rter wie Velo bleiben stehen. Automatisch folgt Region und Sprache von \(system): In der Schweiz und in Liechtenstein gilt Deutsch (Schweiz), sonst Deutsch."
+        L("Deutsch (Schweiz) schreibt ss statt \u{00DF}, gliedert grosse Zahlen mit Apostroph (12\u{2019}500), Betr\u{00E4}ge mit Punkt (CHF 23.50) und Anf\u{00FC}hrungszeichen als \u{00AB}\u{2026}\u{00BB}, auch in den KI-Modi und Meeting-Zusammenfassungen. Schweizer W\u{00F6}rter wie Velo bleiben stehen. Automatisch folgt Region und Sprache von \(system): In der Schweiz und in Liechtenstein gilt Deutsch (Schweiz), sonst Deutsch.")
     }
 
     /// The setting, for the writing modes, which have no access to it.
     nonisolated(unsafe) static var current: GermanVariant = .automatic
+}
+
+/// The languages set for the whole system. `Locale.preferredLanguages` puts a language chosen
+/// for Blitztext alone first (the UI language, `UIText`), which must not decide how dictations
+/// are spelled.
+enum SystemLanguages {
+    static var preferred: [String] {
+        let global = CFPreferencesCopyValue(
+            "AppleLanguages" as CFString,
+            kCFPreferencesAnyApplication,
+            kCFPreferencesCurrentUser,
+            kCFPreferencesAnyHost
+        ) as? [String]
+        if let global, !global.isEmpty { return global }
+        return Locale.preferredLanguages
+    }
 }
 
 /// Swiss spelling for text Blitztext writes, after the usage in Switzerland and

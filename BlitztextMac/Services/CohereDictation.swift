@@ -34,20 +34,7 @@ enum CohereSpeechModel: String, CaseIterable, Sendable {
     /// Shown under the bars, as Markdown. Apache 2.0 asks for no credit in the app; the line
     /// says where the model comes from. That meetings keep Parakeet says the settings page.
     var attribution: String {
-        "\(displayName) von Cohere Labs, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), via FluidAudio."
-    }
-
-    /// The files `CoherePipeline.loadModels` reads; all 2.0 repos ship the same names.
-    static let requiredFiles = [
-        ModelNames.CohereTranscribe.encoderCompiledFile,
-        ModelNames.CohereTranscribe.decoderCacheExternalV3CompiledFile,
-        ModelNames.CohereTranscribe.vocab,
-    ]
-
-    /// Every file is there and complete (no half downloaded weights).
-    static func isComplete(_ directory: URL) -> Bool {
-        requiredFiles.allSatisfy { FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path) }
-            && CompiledModelCheck.isComplete(directory)
+        L("\(displayName) von Cohere Labs, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), via FluidAudio.")
     }
 }
 
@@ -68,10 +55,14 @@ enum CohereDictation {
     }
 
     /// Encoder and decoder on the Neural Engine (FluidAudio's default): on the GPU the
-    /// encoder costs gigabytes more memory.
+    /// encoder costs gigabytes more memory. FluidAudio takes the newest export in the folder
+    /// (`cohere_encoder_v3` and `cohere_decoder_cache_external_v4`, else the earlier
+    /// `cohere_encoder` and `..._v3`). No word timestamps: dictation does not use them, and the
+    /// folder has no alignment head (`CohereNanoFiles`).
     static func load(from directory: URL, model: CohereSpeechModel) async throws -> CoherePipeline.LoadedModels {
         try await CoherePipeline.loadModels(
-            encoderDir: directory, decoderDir: directory, vocabDir: directory, model: model.checkpoint)
+            encoderDir: directory, decoderDir: directory, vocabDir: directory, model: model.checkpoint,
+            wordTimestamps: false)
     }
 
     struct Output: Sendable {

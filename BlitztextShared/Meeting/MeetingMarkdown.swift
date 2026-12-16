@@ -29,29 +29,29 @@ enum MeetingMarkdown {
         /// this file really contains.
         var unencryptedNotice: String {
             var contents: [String] = []
-            if hasSummary { contents.append("Auswertung") }
-            if hasLiveNotes { contents.append("Live-Notizen") }
-            if !turns.isEmpty { contents.append("Transkript") }
+            if hasSummary { contents.append(L("Auswertung")) }
+            if hasLiveNotes { contents.append(L("Live-Notizen")) }
+            if !turns.isEmpty { contents.append(L("Transkript")) }
             let list: String
             switch contents.count {
-            case 0: return "Die Datei ist nicht verschl\u{00FC}sselt."
+            case 0: return L("Die Datei ist nicht verschl\u{00FC}sselt.")
             case 1: list = contents[0]
-            default: list = contents.dropLast().joined(separator: ", ") + " und " + contents[contents.count - 1]
+            default: list = L("\(contents.dropLast().joined(separator: ", ")) und \(contents[contents.count - 1])")
             }
-            return "Die Datei ist nicht verschl\u{00FC}sselt und enth\u{00E4}lt \(list)."
+            return L("Die Datei ist nicht verschl\u{00FC}sselt und enth\u{00E4}lt \(list).")
         }
 
         var markdown: String {
             // The overview of a renamed meeting starts with its date: "27. Okt." would start a list.
             var parts = ["# " + MeetingMarkdown.escapedTitle(title), MeetingMarkdown.escaped(overview)]
             if hasSummary, let summary = summary?.trimmingCharacters(in: .whitespacesAndNewlines) {
-                parts += ["## Auswertung", MeetingMarkdown.sectionHeadings(summary)]
+                parts += ["## " + L("Auswertung"), MeetingMarkdown.sectionHeadings(summary)]
             }
             if hasLiveNotes, let notes = liveNotes {
-                parts += ["## Live-Notizen", MeetingMarkdown.sectionHeadings(notes)]
+                parts += ["## " + L("Live-Notizen"), MeetingMarkdown.sectionHeadings(notes)]
             }
             if !turns.isEmpty {
-                parts.append("## Transkript")
+                parts.append("## " + L("Transkript"))
                 parts += turns.map {
                     // A name is a heading like the title: "Team #" must keep its "#".
                     "### [\(MeetingMarkdown.clock($0.start))] \(MeetingMarkdown.escapedTitle($0.name))\n" + MeetingMarkdown.escaped($0.text)
@@ -86,8 +86,8 @@ enum MeetingMarkdown {
     /// "42 Min., 2 Personen", the line under the title on the result page.
     static func overview(duration: TimeInterval, people: Int) -> String {
         let minutes = Int((duration / 60).rounded())
-        let length = minutes < 1 ? "unter 1 Min." : "\(minutes) Min."
-        return "\(length), " + (people == 1 ? "1 Person" : "\(people) Personen")
+        let length = minutes < 1 ? L("unter 1 Min.") : L("\(minutes) Min.")
+        return "\(length), " + (people == 1 ? L("1 Person") : L("\(people) Personen"))
     }
 
     /// Turns a line that holds only a section name into a level-3 heading. Small models

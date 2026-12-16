@@ -9,22 +9,22 @@ struct AppModeRulesSection: View {
     private var rules: [AppModeRule] { appState.appSettings.appModeRules }
     private var websiteRules: [WebsiteModeRule] { appState.appSettings.websiteModeRules }
 
-    private static let websitePresets: [(name: String, host: String)] = [
+    private static var websitePresets: [(name: String, host: String)] { [
         ("Gmail", "mail.google.com"),
-        ("Outlook im Web", "outlook.office.com"),
+        (L("Outlook im Web"), "outlook.office.com"),
         ("Google Docs", "docs.google.com"),
         ("Notion", "notion.so"),
         ("Slack", "app.slack.com"),
         ("Microsoft Teams", "teams.microsoft.com"),
         ("WhatsApp Web", "web.whatsapp.com"),
         ("LinkedIn", "linkedin.com"),
-    ]
+    ]}
 
     /// The built-in modes and the user's own modes.
     private var selectableModes: [WorkflowType] { appState.menuModes }
 
     var body: some View {
-        SettingsSection(title: "Modus je App") {
+        SettingsSection(title: L("Modus je App")) {
             Text("Das Blitztext-K\u{00FC}rzel (\(appState.hotkeyLabel(for: .tapTalk))) kann je App oder Website automatisch einen anderen Modus nutzen, zum Beispiel Blitztext+ in Gmail. \u{00DC}berall sonst bleibt es wortgenau, und die \u{00FC}brigen K\u{00FC}rzel bleiben wie sie sind.")
                 .font(.ui(12))
                 .foregroundStyle(.secondary)
@@ -109,7 +109,7 @@ struct AppModeRulesSection: View {
 
             Menu {
                 ForEach(runningApps, id: \.bundleIdentifier) { app in
-                    Button(app.localizedName ?? app.bundleIdentifier ?? "App") {
+                    Button(app.localizedName ?? app.bundleIdentifier ?? L("App")) {
                         addRule(bundleID: app.bundleIdentifier, name: app.localizedName)
                     }
                 }
@@ -177,13 +177,13 @@ struct AppModeRulesSection: View {
 
     private func enterWebsite() {
         let alert = NSAlert()
-        alert.messageText = "Website hinzuf\u{00FC}gen"
-        alert.informativeText = "Adresse der Website, zum Beispiel mail.google.com. Die Regel gilt auch f\u{00FC}r Unteradressen."
+        alert.messageText = L("Website hinzuf\u{00FC}gen")
+        alert.informativeText = L("Adresse der Website, zum Beispiel mail.google.com. Die Regel gilt auch f\u{00FC}r Unteradressen.")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.placeholderString = "mail.google.com"
         alert.accessoryView = field
-        alert.addButton(withTitle: "Hinzuf\u{00FC}gen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.addButton(withTitle: L("Hinzuf\u{00FC}gen"))
+        alert.addButton(withTitle: L("Abbrechen"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn,
               let host = WebsiteHost.normalized(field.stringValue) else { return }
@@ -211,8 +211,8 @@ struct AppModeRulesSection: View {
 
     private func chooseApp() {
         let panel = NSOpenPanel()
-        panel.title = "App w\u{00E4}hlen"
-        panel.prompt = "Hinzuf\u{00FC}gen"
+        panel.title = L("App w\u{00E4}hlen")
+        panel.prompt = L("Hinzuf\u{00FC}gen")
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false

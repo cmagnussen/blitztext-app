@@ -414,5 +414,130 @@
         "expected": "𐐀abc"
       }
     ]
+  },
+  {
+    "after": "",
+    "before": "",
+    "group": "testNoLeadingSpaceAtLineStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": "Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Erste Zeile endet hier.\n",
+    "group": "testNoLeadingSpaceAtLineStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": "Dies ist ein Satz."
+      },
+      {
+        "input": "dies ist ein Satz.",
+        "expected": "Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "- Punkt eins\n- ",
+    "group": "testNoLeadingSpaceAtLineStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Punkt zwei",
+        "expected": "Punkt zwei"
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Satz. ",
+    "group": "testNoLeadingSpaceAtLineStart",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": "Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Satz.",
+    "group": "testSpaceAfterSentenceEndOnTheSameLine",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": " Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Erste Zeile.\nSatz.",
+    "group": "testSpaceAfterSentenceEndOnTheSameLine",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": " Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Zweite Zeile endet hier.\n\u200b",
+    "group": "testZeroWidthCharactersOnAnEmptyLineAreNoText",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": "Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "\u200b\nNächste Zeile",
+    "before": "\u200b",
+    "group": "testZeroWidthCharactersOnAnEmptyLineAreNoText",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": "Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "Satz.\u200b",
+    "group": "testZeroWidthCharactersOnAnEmptyLineAreNoText",
+    "rule": "fit",
+    "cases": [
+      {
+        "input": "Dies ist ein Satz.",
+        "expected": " Dies ist ein Satz."
+      }
+    ]
+  },
+  {
+    "after": "",
+    "before": "\u200b",
+    "group": "testZeroWidthCharactersOnAnEmptyLineAreNoText",
+    "rule": "appendSpace",
+    "selection": "",
+    "cases": [
+      {
+        "input": "Hallo",
+        "expected": "Hallo"
+      }
+    ]
   }
 ]

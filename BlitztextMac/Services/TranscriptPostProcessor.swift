@@ -15,6 +15,41 @@ struct TermReplacement: Codable, Hashable, Identifiable {
     var written: String
 
     var id: String { spoken.lowercased() }
+
+    /// A rule as typed in the settings: the spoken side on one line, the written side may span
+    /// several lines (a signature), with "\n" line breaks and no blank edges.
+    static func cleaned(spoken: String, written: String) -> TermReplacement {
+        let spoken = spoken
+            .components(separatedBy: .newlines)
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let written = written
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return TermReplacement(spoken: spoken, written: written)
+    }
+
+    /// Saves `rule` in `rules`, one rule per spoken text. An edited rule (`replacing` its id
+    /// before the edit) keeps its place, a new one goes to the end; another rule with the
+    /// same spoken text is replaced, as adding it again always did.
+    static func saving(
+        _ rule: TermReplacement,
+        replacing originalID: String? = nil,
+        in rules: [TermReplacement]
+    ) -> [TermReplacement] {
+        var result = rules
+        if let originalID, let index = result.firstIndex(where: { $0.id == originalID }) {
+            result[index] = rule
+            result = result.enumerated()
+                .filter { $0.offset == index || $0.element.id != rule.id }
+                .map(\.element)
+        } else {
+            result.removeAll { $0.id == rule.id }
+            result.append(rule)
+        }
+        return result
+    }
 }
 
 struct TranscriptPostProcessor {
@@ -81,7 +116,11 @@ struct TranscriptPostProcessor {
                 .split(whereSeparator: { $0.isWhitespace || $0 == "-" })
                 .map { NSRegularExpression.escapedPattern(for: String($0)) }
             guard !words.isEmpty else { continue }
-            let pattern = "(?<![\\p{L}\\p{N}])" + words.joined(separator: "[\\s\\-]+") + "(?![\\p{L}\\p{N}])"
+            var pattern = "(?<![\\p{L}\\p{N}])" + words.joined(separator: "[\\s\\-]+") + "(?![\\p{L}\\p{N}])"
+            // The recognizer ends a dictation with a period. After a signature over several
+            // lines ("Gute Grüße\nAnna") or a written side with its own punctuation
+            // ("z. B.") that period is wrong, so it goes with the spoken words.
+            if swallowsFinalPeriod(rule.written) { pattern += "(?:\\.(?=\\s*\\z))?" }
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
             let range = NSRange(result.startIndex..., in: result)
             result = regex.stringByReplacingMatches(
@@ -91,6 +130,14 @@ struct TranscriptPostProcessor {
             )
         }
         return result
+    }
+
+    /// True when a period right after this written side, at the very end of a dictation,
+    /// would be wrong: the written side spans several lines or already ends in punctuation.
+    static func swallowsFinalPeriod(_ written: String) -> Bool {
+        let trimmed = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let last = trimmed.last else { return false }
+        return trimmed.contains(where: \.isNewline) || ".!?…:;,".contains(last)
     }
 
     // MARK: - Custom Terms
@@ -547,6 +594,10 @@ struct TranscriptPostProcessor {
 
     /// Removes whole-word hesitation sounds, ignoring case and stretched letters ("Ähhm",
     /// "HMMM"), together with a comma right after them. `normalize` tidies the rest.
+    ///
+    /// A filler that opened a sentence hands its capital to the next word: recognizers write
+    /// the word after "Ähm," in lowercase, so "hätte. Ähm, alle Achtung" would otherwise turn
+    /// into "hätte. alle Achtung". See `startsSentence` for what counts as a sentence start.
     static func removeFillerWords(from text: String, language: String) -> String {
         // Callers resolve "auto" via `resolvedLanguage`; this handles a direct call as well.
         let languageCode = String(resolvedLanguage(language, for: text).lowercased().prefix(while: \.isLetter))
@@ -555,12 +606,31 @@ struct TranscriptPostProcessor {
         var result = ""
         var position = text.startIndex
         var removedAny = false
+        var capitalizeNextWord = false
         for token in tokenize(text) where token.hasCore {
             let word = text[token.core]
-            guard word.allSatisfy(\.isLetter), fillers.contains(withoutRepeatedLetters(word.lowercased())) else { continue }
+            guard word.allSatisfy(\.isLetter), fillers.contains(withoutRepeatedLetters(word.lowercased())) else {
+                if capitalizeNextWord {
+                    capitalizeNextWord = false
+                    if let first = word.first, first.isLowercase,
+                       !word.dropFirst().contains(where: \.isUppercase), !word.contains("@") {
+                        // "iPhone" or an address keeps its spelling.
+                        result += text[position..<token.core.lowerBound] + first.uppercased()
+                        position = word.index(after: word.startIndex)
+                    }
+                }
+                continue
+            }
             var end = token.core.upperBound
             if end < text.endIndex, text[end] == "," { end = text.index(after: end) }
             result += text[position..<token.core.lowerBound]
+            if startsSentence(after: result, fillerIsCapitalized: word.first?.isUppercase == true) {
+                capitalizeNextWord = true
+            }
+            // A filler that opened a line takes its space along, so the line starts with the word.
+            if result.last?.isNewline == true {
+                while end < text.endIndex, text[end] == " " || text[end] == "\t" { end = text.index(after: end) }
+            }
             position = end
             removedAny = true
         }
@@ -568,6 +638,41 @@ struct TranscriptPostProcessor {
         result += text[position...]
         return result
     }
+
+    /// True when a filler right after `before` opened a sentence: after ".", "!" or "?", or at
+    /// the start of a line. Quotes and brackets around it do not matter. An ellipsis is a pause
+    /// inside the sentence, and a period after an abbreviation ("z. B.", "usw.", "z.B.") or a
+    /// number ("am 3.") ends none. At the very start of the text the filler's own case decides,
+    /// like `normalize` does for the first word, so a transcript in lowercase stays lowercase.
+    static func startsSentence(after before: String, fillerIsCapitalized: Bool) -> Bool {
+        var rest = Substring(before)
+        while let last = rest.last, last.isWhitespace || sentenceWrappers.contains(last) {
+            if last.isNewline { return true }
+            rest = rest.dropLast()
+        }
+        guard let last = rest.last else { return fillerIsCapitalized }
+        if last == "!" || last == "?" { return true }
+        guard last == "." else { return false }
+        let body = rest.dropLast()
+        if body.last == "." { return false }
+        // The word before the period, without quotes or brackets in front ("war's", "(z").
+        let word = String(body.reversed().prefix { !$0.isWhitespace }.reversed())
+            .drop { sentenceWrappers.contains($0) }
+        let letters = word.filter { $0.isLetter || $0.isNumber }
+        if letters.isEmpty { return true }
+        if letters.count == 1 || letters.allSatisfy(\.isNumber) || word.contains(".") { return false }
+        return !sentenceAbbreviations.contains(word.lowercased())
+    }
+
+    /// Quotes and brackets that may stand between a sentence end and the next sentence.
+    private static let sentenceWrappers: Set<Character> = ["\"", "'", "„", "“", "”", "‚", "‘", "’", "«", "»", "‹", "›", "(", ")", "[", "]"]
+
+    /// Abbreviations whose period ends no sentence. Single letters ("z. B.", "d. h.") and
+    /// forms with an inner period ("z.B.", "e.g.") are recognized without a list.
+    static let sentenceAbbreviations: Set<String> = [
+        "abs", "bspw", "bzw", "ca", "dr", "etc", "evtl", "exkl", "ff", "fr", "ggf", "hr", "inkl",
+        "mio", "mr", "mrd", "mrs", "ms", "nr", "prof", "sog", "st", "str", "tel", "usw", "vgl", "vs", "zzgl",
+    ]
 
     private static func withoutRepeatedLetters(_ word: String) -> String {
         var result = ""

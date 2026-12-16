@@ -287,14 +287,22 @@ final class RecordingIndicatorController {
             appState: appState,
             onStop: { appState.stopCurrentWorkflow() },
             onOpenMeeting: { appState.openMeeting() }
-        ))
+        ).uiLanguage())
         hosting.session = { [weak self] in self?.currentSession }
         hosting.onClick = { [weak self] in self?.clicked($0) }
         hosting.onMove = { [weak self] in self?.move(to: $0) }
         hosting.onDragEnd = { [weak self] in self?.rememberPosition() }
         hosting.onHide = { [weak self] in self?.hideSession($0) }
         hosting.onResetPosition = { [weak self] in self?.resetPosition() }
-        hosting.toolTip = "Ziehen verschiebt die Anzeige. Rechtsklick bietet Ausblenden und Position zurücksetzen."
+        hosting.speakerMarking = {
+            guard let id = appState.meeting.recordingID, let time = appState.meeting.recordingTime else { return nil }
+            return RecordingIndicatorSpeakerMarking(meetingID: id, time: time, names: appState.meeting.markedNames)
+        }
+        hosting.onMarkSpeaker = { name, marking in
+            appState.meeting.markSpeaker(name, at: marking.time, meeting: marking.meetingID)
+        }
+        hosting.onAddSpeaker = { appState.openMeeting() }
+        hosting.toolTip = L("Ziehen verschiebt die Anzeige. Rechtsklick bietet Ausblenden und Position zurücksetzen, im Meeting auch, wer gerade spricht.")
         // The pill has a fixed size; the panel never resizes with its content.
         hosting.sizingOptions = []
         hosting.frame = NSRect(origin: .zero, size: RecordingPill.panelSize)
@@ -439,11 +447,11 @@ struct RecordingPill: View {
 
     private var accessibilityText: String {
         switch model.status {
-        case .recording: return "Aufnahme l\u{00E4}uft. Klicken stoppt sie."
-        case .processing: return "Blitztext schreibt"
-        case .success: return "Fertig"
-        case .copied: return "Nicht eingef\u{00FC}gt, der Text liegt in der Zwischenablage"
-        case .meeting: return "Meeting wird aufgenommen. Klicken \u{00F6}ffnet die Meeting-Seite."
+        case .recording: return L("Aufnahme l\u{00E4}uft. Klicken stoppt sie.")
+        case .processing: return L("Blitztext schreibt")
+        case .success: return L("Fertig")
+        case .copied: return L("Nicht eingef\u{00FC}gt, der Text liegt in der Zwischenablage")
+        case .meeting: return L("Meeting wird aufgenommen. Klicken \u{00F6}ffnet die Meeting-Seite.")
         case .error(_, let message): return message
         case .idle: return ""
         }

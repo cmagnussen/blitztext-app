@@ -3,7 +3,9 @@ import Foundation
 // Shared by the macOS and iOS app: moves the dictionary between devices as plain text
 // through the clipboard (Universal Clipboard, Notes, a message, AirDrop of text).
 //
-// Format: one term per line, then one line per replacement as "spoken -> written".
+// Format: one term per line, then one line per replacement as "spoken -> written". A written
+// side over several lines keeps its line breaks as "\n" (and a backslash as "\\"), so every
+// entry stays on one line. Older app versions read "\n" as text.
 // Nothing here touches settings or the clipboard; the views call `merge` on a copy of
 // the settings and assign it, so a change is saved exactly like a manual edit.
 
@@ -30,29 +32,39 @@ enum DictionaryTransfer {
         var keptDifferentReplacements = 0
         var rejectedAsProse = false
 
+        /// "1 Begriff", "3 Begriffe".
+        static func terms(_ count: Int) -> String {
+            count == 1 ? L("1 Begriff") : L("\(count) Begriffe")
+        }
+
+        /// "1 Ersetzung", "3 Ersetzungen".
+        static func replacements(_ count: Int) -> String {
+            count == 1 ? L("1 Ersetzung") : L("\(count) Ersetzungen")
+        }
+
         /// The line shown after an import.
         var message: String {
             if rejectedAsProse {
-                return "Das sieht nach normalem Text aus, nicht nach einem Wörterbuch. Es wurde nichts hinzugefügt."
+                return L("Das sieht nach normalem Text aus, nicht nach einem Wörterbuch. Es wurde nichts hinzugefügt.")
             }
             if found == 0 {
-                return "Im Text steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile, Ersetzungen als „gesprochen -> geschrieben“."
+                return L("Im Text steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile, Ersetzungen als „gesprochen -> geschrieben“.")
             }
             var sentence: String
             if addedTerms == 0, addedReplacements == 0 {
-                sentence = "Alles davon steht schon im Wörterbuch."
+                sentence = L("Alles davon steht schon im Wörterbuch.")
             } else {
-                let terms = addedTerms == 1 ? "1 Begriff" : "\(addedTerms) Begriffe"
-                let rules = addedReplacements == 1 ? "1 Ersetzung" : "\(addedReplacements) Ersetzungen"
+                let terms = Self.terms(addedTerms)
+                let rules = Self.replacements(addedReplacements)
                 switch (addedTerms, addedReplacements) {
-                case (_, 0): sentence = "\(terms) hinzugefügt."
-                case (0, _): sentence = "\(rules) hinzugefügt."
-                default: sentence = "\(terms) und \(rules) hinzugefügt."
+                case (_, 0): sentence = L("\(terms) hinzugefügt.")
+                case (0, _): sentence = L("\(rules) hinzugefügt.")
+                default: sentence = L("\(terms) und \(rules) hinzugefügt.")
                 }
             }
             if keptDifferentReplacements > 0 {
-                let rules = keptDifferentReplacements == 1 ? "1 Ersetzung" : "\(keptDifferentReplacements) Ersetzungen"
-                sentence += " \(rules) nicht übernommen, weil sie hier anders geschrieben wird."
+                let rules = Self.replacements(keptDifferentReplacements)
+                sentence += " " + L("\(rules) nicht übernommen, weil sie hier anders geschrieben wird.")
             }
             return sentence
         }
@@ -78,7 +90,7 @@ enum DictionaryTransfer {
             let spoken = rule.spoken.trimmingCharacters(in: .whitespacesAndNewlines)
             let written = rule.written.trimmingCharacters(in: .whitespacesAndNewlines)
             if spoken.isEmpty || written.isEmpty || firstSeparator(in: spoken) != nil { continue }
-            lines.append(spoken + exportSeparator + written)
+            lines.append(spoken + exportSeparator + escapeWritten(written))
         }
         return lines.joined(separator: "\n")
     }
@@ -95,9 +107,11 @@ enum DictionaryTransfer {
         let skipped = unexportableCount(terms: terms, replacements: replacements)
         let termCount = terms.count - terms.filter { firstSeparator(in: $0.trimmingCharacters(in: .whitespacesAndNewlines)) != nil }.count
         let ruleCount = replacements.count - replacements.filter { firstSeparator(in: $0.spoken.trimmingCharacters(in: .whitespacesAndNewlines)) != nil }.count
-        var message = "\(termCount) \(termCount == 1 ? "Begriff" : "Begriffe") und \(ruleCount) \(ruleCount == 1 ? "Ersetzung" : "Ersetzungen") kopiert."
+        var message = L("\(MergeResult.terms(termCount)) und \(MergeResult.replacements(ruleCount)) kopiert.")
         if skipped > 0 {
-            message += " \(skipped) \(skipped == 1 ? "Eintrag enthält" : "Einträge enthalten") einen Pfeil oder Tab und \(skipped == 1 ? "wurde" : "wurden") nicht kopiert."
+            message += " " + (skipped == 1
+                ? L("1 Eintrag enthält einen Pfeil oder Tab und wurde nicht kopiert.")
+                : L("\(skipped) Einträge enthalten einen Pfeil oder Tab und wurden nicht kopiert."))
         }
         return message
     }
@@ -119,7 +133,7 @@ enum DictionaryTransfer {
             let spoken = line[..<split.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
             let written = line[split.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
             if spoken.isEmpty || written.isEmpty { continue }
-            entries.replacements.append(TermReplacement(spoken: spoken, written: written))
+            entries.replacements.append(TermReplacement(spoken: spoken, written: unescapeWritten(written)))
         }
         return entries
     }
@@ -151,6 +165,40 @@ enum DictionaryTransfer {
             knownWritten[rule.id] = rule.written
             replacements.append(rule)
             result.addedReplacements += 1
+        }
+        return result
+    }
+
+    /// Line breaks become "\n", a backslash "\\", so a written side over several lines fits on
+    /// one line and comes back unchanged.
+    static func escapeWritten(_ written: String) -> String {
+        var result = ""
+        for character in written {
+            switch character {
+            case "\\": result += "\\\\"
+            case _ where character.isNewline: result += "\\n"
+            default: result.append(character)
+            }
+        }
+        return result
+    }
+
+    /// Reverses `escapeWritten`. Any other backslash stays as it is, so older texts with a
+    /// lone backslash read as before.
+    static func unescapeWritten(_ text: String) -> String {
+        var result = ""
+        var iterator = text.makeIterator()
+        while let character = iterator.next() {
+            guard character == "\\" else {
+                result.append(character)
+                continue
+            }
+            switch iterator.next() {
+            case "n": result += "\n"
+            case "\\": result += "\\"
+            case let next?: result += "\\" + String(next)
+            case nil: result += "\\"
+            }
         }
         return result
     }

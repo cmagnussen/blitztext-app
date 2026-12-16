@@ -6,7 +6,7 @@ import ServiceManagement
 @MainActor
 final class LaunchAtLoginService {
     var isEnabled = false
-    var helperText = "Blitztext startet nicht automatisch."
+    var helperText = L("Blitztext startet nicht automatisch.")
     var errorText: String?
 
     init() {
@@ -19,19 +19,19 @@ final class LaunchAtLoginService {
         switch status {
         case .enabled:
             isEnabled = true
-            helperText = "Blitztext startet beim Anmelden automatisch."
+            helperText = L("Blitztext startet beim Anmelden automatisch.")
         case .notFound:
             isEnabled = false
-            helperText = "Blitztext muss in /Applications liegen, damit der Anmeldestart verf\u{00FC}gbar ist."
+            helperText = L("Blitztext muss in /Applications liegen, damit der Anmeldestart verf\u{00FC}gbar ist.")
         case .requiresApproval:
             isEnabled = true
-            helperText = "Noch in den Systemeinstellungen freigeben."
+            helperText = L("Noch in den Systemeinstellungen freigeben.")
         case .notRegistered:
             isEnabled = false
-            helperText = "Blitztext startet nicht automatisch."
+            helperText = L("Blitztext startet nicht automatisch.")
         @unknown default:
             isEnabled = false
-            helperText = "Auf diesem Mac nicht verfügbar."
+            helperText = L("Auf diesem Mac nicht verfügbar.")
         }
     }
 
@@ -48,8 +48,8 @@ final class LaunchAtLoginService {
         } catch {
             refresh()
             errorText = enabled
-                ? "Anmeldestart konnte nicht aktiviert werden. Lege Blitztext in /Applications und versuche es erneut."
-                : "Anmeldestart konnte nicht deaktiviert werden. Bitte versuche es erneut."
+                ? L("Anmeldestart konnte nicht aktiviert werden. Lege Blitztext in /Applications und versuche es erneut.")
+                : L("Anmeldestart konnte nicht deaktiviert werden. Bitte versuche es erneut.")
         }
     }
 }

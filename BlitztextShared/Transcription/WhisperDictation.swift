@@ -48,6 +48,9 @@ enum WhisperDictation {
         // Segment texts without special tokens, so the end of a transcript can be checked
         // segment by segment.
         options.skipSpecialTokens = true
+        // Where each word lies in the audio, so a "Thank you." nobody said can be found even
+        // inside a segment with real text (`WhisperOutput.withoutUnheardPhrases`).
+        options.wordTimestamps = true
         return options
     }
 
@@ -61,6 +64,7 @@ enum WhisperDictation {
         let audio = SilenceTrimmer.trimmed(samples, levels: levels, sampleRate: sampleRate)
         samples = []
         let audioLevels = SilenceTrimmer.frameLevels(audio, frameLength: frameLength)
+        let pitch = WhisperOutput.PitchMeter(samples: audio, sampleRate: sampleRate, levels: audioLevels)
         func withoutInventedEnding(_ segments: [WhisperOutput.Segment]) -> [WhisperOutput.Segment] {
             WhisperOutput.withoutInventedEnding(segments, levels: audioLevels, speechLevel: speechLevel)
         }
@@ -79,11 +83,18 @@ enum WhisperDictation {
             }
         }
         let text = WhisperOutput.text(segments).trimmingCharacters(in: .whitespacesAndNewlines)
+        // A "Thank you." nobody said goes wherever it stands, also in the middle of the text
+        // and next to real text in one segment.
+        let heard = WhisperOutput.text(WhisperOutput.withoutUnheardPhrases(segments, voicedSeconds: pitch.voicedSeconds))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
 
+        // Whether the recording had speech at all is still decided on everything Whisper wrote:
+        // a lone "Thank you." on a cough stays a dictation without speech.
         guard let result = HallucinationFilter.whisperText(text, longestVoicedRun: longestVoicedRun) else {
             return .inventedOnSilence
         }
-        return .text(result)
+        // A text the check above found to be only invented phrases stays empty.
+        return .text(result.isEmpty || heard == text ? result : HallucinationFilter.removingTrailingCredits(heard))
     }
 
     /// The language of a dictation that fits into one window, detected at temperature 0.
@@ -97,6 +108,14 @@ enum WhisperDictation {
     private static func segments(_ pipeline: WhisperKit, _ audio: [Float], _ options: DecodingOptions) async throws -> [WhisperOutput.Segment] {
         try await pipeline.transcribe(audioArray: audio, decodeOptions: options)
             .flatMap(\.segments)
-            .map { WhisperOutput.Segment(text: $0.text, start: Double($0.start), end: Double($0.end), window: $0.seek) }
+            .map { segment in
+                WhisperOutput.Segment(
+                    text: segment.text,
+                    start: Double(segment.start),
+                    end: Double(segment.end),
+                    window: segment.seek,
+                    words: (segment.words ?? []).map { WhisperOutput.Word(text: $0.word, start: Double($0.start), end: Double($0.end)) }
+                )
+            }
     }
 }

@@ -25,7 +25,7 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
         case .gemini: return "Google Gemini"
         case .mistral: return "Mistral"
         case .openRouter: return "OpenRouter"
-        case .custom: return "Eigene Adresse"
+        case .custom: return L("Eigene Adresse")
         }
     }
 
@@ -169,7 +169,7 @@ enum AIProviderConsent {
 
     /// Why an AI step does not go to the provider yet.
     static func missingMessage(for config: AIProviderConfig) -> String {
-        "Erlaube in den Optionen unter KI-Modi, dass Texte an \(recipientName(of: config)) gehen."
+        L("Erlaube in den Optionen unter KI-Modi, dass Texte an \(recipientName(of: config)) gehen.")
     }
 }
 

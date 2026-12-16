@@ -49,8 +49,7 @@ final class CustomModeWorkflow: Workflow {
         dictation.onKeptTranscript = { [weak self] text in self?.onKeptTranscript?(text) }
     }
 
-    static let emptyAnswerReason = "Die KI hat keinen Text geliefert."
-
+    static var emptyAnswerReason: String { L("Die KI hat keinen Text geliefert.") }
     /// The mode's instruction plus the dictionary terms. Unlike the built-in modes there is no
     /// `ModePrompts.transcriptIsNotARequest`: own modes such as "Antworten" are meant to write
     /// new text from what was said (as on iOS).
@@ -106,7 +105,7 @@ final class CustomModeWorkflow: Workflow {
         try Task.checkCancellation()
         transcript = processedRawText
 
-        step("\(WorkflowType.customName(mode)) wird formuliert ...")
+        step(L("\(WorkflowType.customName(mode)) wird formuliert ..."))
 
         // A failure keeps what was said (`AIStepFailed`).
         let written: String

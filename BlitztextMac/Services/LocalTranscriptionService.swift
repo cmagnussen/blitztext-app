@@ -34,7 +34,7 @@ struct LocalTranscriptionModel: Identifiable, Hashable {
     /// The same entry in the menu bar and in the settings; the recommended model gets a star.
     var pickerLabel: String {
         let name = isRecommended ? "\(displayName) \u{2605}" : displayName
-        return isInstalled ? name : "\(name) (nicht installiert)"
+        return isInstalled ? name : L("\(name) (nicht installiert)")
     }
 
     static func displayName(for modelName: String) -> String {
@@ -64,62 +64,32 @@ struct LocalTranscriptionModel: Identifiable, Hashable {
     }
 }
 
-/// Relative speed and accuracy (0...1) to compare local models at a glance, derived from
-/// published benchmarks (October 2026), not measured by Blitztext.
-///
-/// Accuracy: `1 - WER / 25` with the German FLEURS word error rate, so 25 % WER is an empty
-/// bar. Parakeet Ultra 4.9 % and v3 5.8 % (Blitztext's run of FluidAudio's FLEURS benchmark,
-/// 350 German samples on Apple M5; FluidAudio publishes 5.9 % for v3); Whisper
-/// large-v3-turbo 5.8 % (OpenAI, whisper discussion #2363) plus about 1 point for the
-/// 4-bit compression (Argmax, German Common Voice 17: 12.26 % to 13.21 %).
-///
-/// Speed: `log10(x) / log10(200)` with x times real time on an M4 Pro, so 1x is an empty
-/// bar and 200x a full one. Parakeet v3 155.6x (FluidAudio, LibriSpeech test-clean), Ultra
-/// about 11 % slower in the same run as above, so about 140x; WhisperKit
-/// 15.8x turbo_632MB, 10.5x 626MB (Argmax whisperkit-benchmarks). Logarithmic,
-/// because a dictation of a few seconds feels instant at 100x and still quick at 10x.
-///
-/// Both Whisper large entries are OpenAI's large-v3-turbo (v20240930) with the same 4-bit
-/// weights; the `_turbo` file adds Argmax's streaming optimizations and runs about 1.5x faster.
-///
-/// Cohere Transcribe 2 Nano and Parakeet Ultra: no published Core ML figures for Cohere, so
-/// Blitztext measured the app's own path (Neural Engine, 862 German FLEURS clips on Apple M5): Parakeet Ultra 4.56 % at 153x real time,
-/// Nano 3.84 % at 43x (`docs/benchmarks/speech-models/README.md`).
-/// Parakeet Ultra uses this run too, so the three bars compare on one machine and one set;
-/// v3 keeps the published figures above.
-struct LocalModelRating: Equatable {
-    let speed: Double
-    let accuracy: Double
-    let sizeLabel: String
-    /// Which languages the model handles; all of them detect the language themselves.
-    var languages = "Erkennt die Sprache selbst, rund 100 Sprachen."
-    /// Where the bars come from.
-    var source = "Richtwerte aus veröffentlichten Benchmarks, nicht auf diesem Mac gemessen."
-
+/// Ratings of the offered models; the scales and sources are on `LocalModelRating`.
+extension LocalModelRating {
     static func rating(for modelName: String) -> LocalModelRating? {
         if let cohere = CohereTranscriber.model(named: modelName) {
-            let languages = "Erkennt die Sprache selbst oder nutzt die eingestellte: Deutsch, Englisch und 12 weitere Sprachen."
-            let source = "Richtwerte aus einer Messung von Blitztext auf einem Mac mit M5, nicht auf diesem Mac gemessen."
+            let languages = L("Erkennt die Sprache selbst oder nutzt die eingestellte: Deutsch, Englisch und 12 weitere Sprachen.")
+            let source = L("Richtwerte aus einer Messung von Blitztext auf einem Mac mit M5, nicht auf diesem Mac gemessen.")
             switch cohere {
             case .nano:
-                return LocalModelRating(speed: 0.71, accuracy: 0.85, sizeLabel: "~530 MB", languages: languages, source: source)
+                return LocalModelRating(speed: 0.71, wordErrorRate: 3.84, sizeLabel: "~530 MB", languages: languages, source: source)
             }
         }
         if modelName == ParakeetTranscriber.modelName {
-            let languages = "Erkennt die Sprache selbst: Deutsch, Englisch und 23 weitere europäische Sprachen."
+            let languages = L("Erkennt die Sprache selbst: Deutsch, Englisch und 23 weitere europäische Sprachen.")
             if ParakeetTranscriber.usesLegacyModel {
-                return LocalModelRating(speed: 0.95, accuracy: 0.77, sizeLabel: "~460 MB", languages: languages)
+                return LocalModelRating(speed: 0.95, wordErrorRate: 5.8, sizeLabel: "~460 MB", languages: languages)
             }
             return LocalModelRating(
-                speed: 0.95, accuracy: 0.82, sizeLabel: "~630 MB", languages: languages,
-                source: "Richtwerte aus einer Messung von Blitztext auf einem Mac mit M5, nicht auf diesem Mac gemessen."
+                speed: 0.95, wordErrorRate: 4.56, sizeLabel: "~630 MB", languages: languages,
+                source: L("Richtwerte aus einer Messung von Blitztext auf einem Mac mit M5, nicht auf diesem Mac gemessen.")
             )
         }
         if modelName.contains("large-v3-v20240930_turbo") {
-            return LocalModelRating(speed: 0.52, accuracy: 0.73, sizeLabel: "632 MB")
+            return LocalModelRating(speed: 0.52, wordErrorRate: 6.8, sizeLabel: "632 MB")
         }
         if modelName.contains("large-v3-v20240930") {
-            return LocalModelRating(speed: 0.44, accuracy: 0.73, sizeLabel: "626 MB")
+            return LocalModelRating(speed: 0.44, wordErrorRate: 6.8, sizeLabel: "626 MB")
         }
         return nil
     }
@@ -137,8 +107,7 @@ extension SpeechModelRecommendation {
         }
     }
 
-    static let label = "Empfohlen f\u{00FC}r deinen Mac"
-
+    static var label: String { L("Empfohlen f\u{00FC}r deinen Mac") }
     /// One line for the settings and the setup assistant, with the same star as the menu.
     static func line(selected: String, recommended: String = modelName()) -> String {
         if LocalTranscriptionService.normalizedModelName(selected) == recommended {
@@ -148,7 +117,7 @@ extension SpeechModelRecommendation {
     }
 
     /// Meetings place every word with a person by its time, and only Parakeet gives word times.
-    static let meetingNote = "Meetings nehmen immer \(ParakeetTranscriber.displayName): Nur dieses Modell liefert die Zeit jedes Wortes, damit Blitztext die Personen trennen kann."
+    static var meetingNote: String { L("Meetings nehmen immer \(ParakeetTranscriber.displayName): Nur dieses Modell liefert die Zeit jedes Wortes, damit Blitztext die Personen trennen kann.") }
 }
 
 enum LocalTranscriptionError: LocalizedError, NoSpeechVerdict {
@@ -160,20 +129,20 @@ enum LocalTranscriptionError: LocalizedError, NoSpeechVerdict {
     var errorDescription: String? {
         switch self {
         case .modelMissing(let url):
-            return "Lokales Modell fehlt: \(url.path)"
+            return L("Lokales Modell fehlt: \(url.path)")
         case .downloadedModelInvalid(let modelName):
-            return "Das geladene Modell ist unvollständig: \(modelName)"
+            return L("Das geladene Modell ist unvollständig: \(modelName)")
         case .noText:
-            return Self.withQuietMicrophoneHint("Das lokale Modell hat keinen Text erkannt.")
+            return Self.withQuietMicrophoneHint(L("Das lokale Modell hat keinen Text erkannt."))
         case .noSpeech:
-            return Self.withQuietMicrophoneHint("In der Aufnahme war keine Sprache zu hören.")
+            return Self.withQuietMicrophoneHint(L("In der Aufnahme war keine Sprache zu hören."))
         }
     }
 
     /// Adds the likely reason when macOS records very quietly.
     private static func withQuietMicrophoneHint(_ message: String) -> String {
         guard case .quiet(let percent) = MicrophoneCheck.issue else { return message }
-        return message.appendingSentence("Das Mikrofon ist sehr leise eingestellt (\(percent) %), im Menü lässt es sich lauter stellen.")
+        return message.appendingSentence(L("Das Mikrofon ist sehr leise eingestellt (\(percent) %), im Menü lässt es sich lauter stellen."))
     }
 
     var meansNoSpeech: Bool {
@@ -447,6 +416,36 @@ actor LocalTranscriptionService {
         }
     }
 
+    /// Folders that removing `modelName` deletes (Settings > Modelle): a Whisper model's
+    /// folder, or all Cohere downloads. Empty for Parakeet, which stays.
+    static func removableFolders(for modelName: String) -> [URL] {
+        let name = normalizedModelName(modelName)
+        if name == ParakeetTranscriber.modelName { return [] }
+        if CohereTranscriber.model(named: name) != nil { return [CohereTranscriber.parentDirectory] }
+        return [modelURL(named: name)]
+    }
+
+    /// Removes a downloaded Whisper or Cohere model; Parakeet is never removed. The model goes
+    /// from memory first. The caller switches dictation to another model before (`AppState`),
+    /// and offers this only while no dictation or audio file is being transcribed.
+    func removeModel(named modelName: String) async throws {
+        let name = Self.normalizedModelName(modelName)
+        guard name != ParakeetTranscriber.modelName else { return }
+        if CohereTranscriber.model(named: name) != nil {
+            try await CohereTranscriber.shared.removeDownloads()
+            return
+        }
+        if loadedModelName == name {
+            whisperKit = nil
+            loadedModelName = nil
+        }
+        if pipelineTaskModelName == name {
+            pipelineTask = nil
+            pipelineTaskModelName = nil
+        }
+        try SpeechModelRemoval.remove(Self.removableFolders(for: name))
+    }
+
     /// - Parameter requireSpeech: On for live dictations only. Audio files, including a kept
     ///   recording (`UnfinishedRecordings`), always reach the model.
     /// - Parameter language: The language setting. A code such as "de" goes to Parakeet as a
@@ -527,8 +526,7 @@ actor LocalTranscriptionService {
         return try await shared.transcribe(audioURL: audioURL, language: language, modelName: modelName, requireSpeech: requireSpeech)
     }
 
-    static let slowPreparationMessage = "Spracherkennung wird vorbereitet. Nach einem macOS-Update dauert das einmalig einige Minuten, bitte Blitztext nicht beenden."
-
+    static var slowPreparationMessage: String { L("Spracherkennung wird vorbereitet. Nach einem macOS-Update dauert das einmalig einige Minuten, bitte Blitztext nicht beenden.") }
     private func pipeline(modelName: String) async throws -> WhisperKit {
         let resolvedModelName = Self.resolvedModelName(modelName)
         if let whisperKit, loadedModelName == resolvedModelName {
@@ -571,8 +569,11 @@ actor LocalTranscriptionService {
             }
         }
         let loaded = try await task.value
-        whisperKit = loaded
-        loadedModelName = resolvedModelName
+        // Not kept when the model was removed while it loaded (`removeModel`).
+        if Self.isUsableModel(at: url) {
+            whisperKit = loaded
+            loadedModelName = resolvedModelName
+        }
         return loaded
     }
 

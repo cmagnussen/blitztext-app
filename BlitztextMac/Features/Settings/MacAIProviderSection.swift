@@ -15,7 +15,7 @@ struct MacAIProviderSection: View {
     }
 
     var body: some View {
-        SettingsSection(title: "Modell-Anbieter") {
+        SettingsSection(title: L("Modell-Anbieter")) {
             Text("Optional. Mit Apple Intelligence laufen die KI-Modi auf diesem Mac. Ein eigener API-Key hilft, wenn Apple Intelligence fehlt oder mehr Qualität gefragt ist.")
                 .font(.ui(12))
                 .foregroundStyle(.secondary)
@@ -40,7 +40,7 @@ struct MacAIProviderSection: View {
         let provider = config.provider
 
         HStack(spacing: 8) {
-            SecureField(maskedKey(provider) ?? (provider.requiresAPIKey ? "API-Key einfügen" : "API-Key (optional)"), text: $keyInput)
+            SecureField(maskedKey(provider) ?? (provider.requiresAPIKey ? L("API-Key einfügen") : "API-Key (optional)"), text: $keyInput)
                 .textFieldStyle(.roundedBorder)
                 .font(.ui(11.5))
             Button("Sichern") { saveKey(provider) }
@@ -168,7 +168,7 @@ struct MacAIProviderSection: View {
         // The Keychain can refuse the write (locked keychain, no entitlement). Say so instead
         // of clearing the field and looking as if the key were stored.
         guard APIKeyStore.save(keyInput, for: provider) else {
-            testState = .failed("Der Key konnte nicht im Schlüsselbund gespeichert werden.")
+            testState = .failed(L("Der Key konnte nicht im Schlüsselbund gespeichert werden."))
             return
         }
         keyInput = ""
