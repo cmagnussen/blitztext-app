@@ -1,5 +1,8 @@
 import AppKit
+import OSLog
 import SwiftUI
+
+private let indicatorLogger = Logger(subsystem: "app.blitztext.mac", category: "RecordingIndicator")
 
 /// A small pill at the bottom of the screen while Blitztext records or writes, so the
 /// recording is visible wherever you type, not only in the menu bar. Lilac bars follow
@@ -22,6 +25,8 @@ final class RecordingIndicatorController {
     private static let placementKey = "BlitztextRecordingPillPlacement"
     private var savedPlacement: RecordingIndicatorPlacement.Saved?
     private var screenObserver: NSObjectProtocol?
+    /// Wake, display wake and session switch (`RecordingIndicatorPanelLife`).
+    private var workspaceObservers: [NSObjectProtocol] = []
     /// Counts show and hide transitions; a fade that finishes late only hides the
     /// panel if no newer transition happened meanwhile.
     private var transition = 0
@@ -35,14 +40,57 @@ final class RecordingIndicatorController {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, let panel = self.panel, panel.isVisible else { return }
-                self.place(panel)
+                self?.handle(.screenParametersChanged)
+            }
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        let events: [(Notification.Name, RecordingIndicatorPanelLife.Event)] = [
+            (NSWorkspace.didWakeNotification, .systemWoke),
+            (NSWorkspace.screensDidWakeNotification, .screensWoke),
+            (NSWorkspace.sessionDidBecomeActiveNotification, .sessionBecameActive),
+        ]
+        workspaceObservers = events.map { name, event in
+            workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.handle(event)
+                }
             }
         }
     }
 
     deinit {
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
+        for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+    }
+
+    /// Wake, a display change or the setting: a panel left over from before must not keep
+    /// the pill away (public issue #97).
+    private func handle(_ event: RecordingIndicatorPanelLife.Event) {
+        let isShowing = panel?.isVisible == true && !isHiding
+        let action = RecordingIndicatorPanelLife.action(for: event, hasPanel: panel != nil, isShowing: isShowing)
+        switch action {
+        case .keep:
+            break
+        case .place:
+            if let panel { place(panel) }
+        case .rebuild:
+            indicatorLogger.info("New panel for the pill after \(String(describing: event), privacy: .public)")
+            discardPanel()
+        }
+        // The setting applies at once; a pill that was on screen comes back in the new panel.
+        if event == .settingChanged || (isShowing && action == .rebuild) {
+            update(to: lastStatus)
+        }
+    }
+
+    /// Takes the panel off screen for good; the next show builds a new one.
+    private func discardPanel() {
+        guard let panel else { return }
+        transition += 1
+        isHiding = false
+        panel.orderOut(nil)
+        panel.close()
+        self.panel = nil
     }
 
     /// A new dictation can start with the same status as the one it replaces; without this
@@ -111,15 +159,19 @@ final class RecordingIndicatorController {
         )
     }
 
-    /// The setting changed, possibly mid-recording: apply it right away.
+    /// The setting changed, possibly mid-recording: apply it right away, in a new panel, so
+    /// switching it off and on again also repairs a pill that went missing.
     func settingChanged() {
-        update(to: lastStatus)
+        handle(.settingChanged)
     }
 
     private var isHiding = false
 
-    private func show(placing: Bool) {
+    /// `repaired`: this show replaces a panel that did not come on screen; its check does
+    /// not replace the panel again.
+    private func show(placing: Bool, repaired: Bool = false) {
         transition += 1
+        let current = transition
         isHiding = false
         let panel = panel ?? makePanel()
         self.panel = panel
@@ -138,6 +190,33 @@ final class RecordingIndicatorController {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.18
             panel.animator().alphaValue = 1
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: RecordingIndicatorPanelLife.checkDelay)
+            self?.checkShown(transition: current, repaired: repaired)
+        }
+    }
+
+    /// The pill should be on screen by now. Repairs what sleep or a display change can
+    /// leave behind: a fade that never finished, or a panel the window server does not show.
+    private func checkShown(transition current: Int, repaired: Bool) {
+        guard transition == current, !isHiding, let panel else { return }
+        let repair = RecordingIndicatorPanelLife.repair(
+            isVisible: panel.isVisible,
+            alpha: Double(panel.alphaValue),
+            isOnScreen: panel.occlusionState.contains(.visible),
+            hasRebuilt: repaired
+        )
+        switch repair {
+        case .none:
+            break
+        case .finishFade:
+            indicatorLogger.info("Pill fade did not finish, alpha \(Double(panel.alphaValue), privacy: .public)")
+            panel.alphaValue = 1
+        case .rebuild:
+            indicatorLogger.info("Pill not on screen (visible \(panel.isVisible, privacy: .public), alpha \(Double(panel.alphaValue), privacy: .public)), new panel")
+            discardPanel()
+            show(placing: true, repaired: true)
         }
     }
 
@@ -273,6 +352,8 @@ final class RecordingIndicatorController {
             backing: .buffered,
             defer: true
         )
+        // Closed by `discardPanel`; ARC owns it, AppKit must not release it on close.
+        panel.isReleasedWhenClosed = false
         panel.isFloatingPanel = true
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

@@ -4,7 +4,7 @@ import SwiftUI
 /// or right after the first dictation for people who only use the shortcuts.
 enum WhatsNew {
     /// Bump together with the items when a release deserves a note.
-    static let version = "1.21"
+    static let version = "1.21.1"
 
     struct Item: Identifiable {
         let icon: String
@@ -14,6 +14,16 @@ enum WhatsNew {
     }
 
     static var items: [Item] { [
+        Item(
+            icon: "capsule",
+            title: L("Aufnahmeanzeige"),
+            detail: L("Die Aufnahmeanzeige erscheint wieder zuverl\u{00E4}ssig, wenn der Mac aus dem Ruhezustand aufwacht, der Bildschirm wieder angeht oder du den Benutzer wechselst.")
+        ),
+        Item(
+            icon: "keyboard",
+            title: L("Blitztext Lokal"),
+            detail: L("Das versteckte K\u{00FC}rzel fn + Shift + Ctrl f\u{00FC}r Blitztext Lokal steht jetzt unter Einstellungen, Diktat, Tastenk\u{00FC}rzel. Dort kannst du es auch ausschalten.")
+        ),
         Item(
             icon: "globe",
             title: L("Englisch"),
@@ -74,82 +84,100 @@ struct WhatsNewView: View {
         !appState.isConfigured || !appState.canRewrite
     }
 
+    @State private var headerHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
+
+    /// Room for the list. The popover never grows past the screen (taller, macOS moves it
+    /// and cuts off its top): with many items the list scrolls between the title and
+    /// "Verstanden", like the middle of the main page.
+    private var listMaxHeight: CGFloat {
+        max(160, appState.popoverHeightLimit - headerHeight - footerHeight)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Neu in Blitztext \(WhatsNew.version)")
-                    .font(BlackboatType.publicSans(20, .bold, relativeTo: .title3))
-                Text("Einmal kurz, dann geht es weiter wie gewohnt.")
-                    .font(.ui(12))
-                    .foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Neu in Blitztext \(WhatsNew.version)")
+                        .font(BlackboatType.publicSans(20, .bold, relativeTo: .title3))
+                    Text("Einmal kurz, dann geht es weiter wie gewohnt.")
+                        .font(.ui(12))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
+                Divider().opacity(0.16)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
 
-            Divider().opacity(0.16)
-
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(WhatsNew.items) { item in
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: item.icon)
-                            .font(.ui(14, .semibold))
-                            .foregroundStyle(BlitztextTheme.accent)
-                            .frame(width: 22)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
-                                .font(.ui(13, .semibold))
-                            Text(item.detail)
-                                .font(.ui(11.5))
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+            FittingScrollView(maxHeight: listMaxHeight) {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(WhatsNew.items) { item in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: item.icon)
+                                .font(.ui(14, .semibold))
+                                .foregroundStyle(BlitztextTheme.accent)
+                                .frame(width: 22)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title)
+                                    .font(.ui(13, .semibold))
+                                Text(item.detail)
+                                    .font(.ui(11.5))
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
-                }
 
-                if !appState.isConfigured {
-                    NoticeRow(
-                        icon: "arrow.down.circle",
-                        title: L("Noch ein Schritt"),
-                        detail: L("Lade einmal ein Modell f\u{00FC}r die Spracherkennung, sonst kann Blitztext nicht transkribieren.")
-                    )
-                } else if !appState.canRewrite {
-                    NoticeRow(
-                        icon: "key",
-                        title: L("KI-Modi einrichten"),
-                        detail: L("Ohne Apple Intelligence brauchen Blitztext+, $%&! und :) einen eigenen API-Key.")
-                    )
+                    if !appState.isConfigured {
+                        NoticeRow(
+                            icon: "arrow.down.circle",
+                            title: L("Noch ein Schritt"),
+                            detail: L("Lade einmal ein Modell f\u{00FC}r die Spracherkennung, sonst kann Blitztext nicht transkribieren.")
+                        )
+                    } else if !appState.canRewrite {
+                        NoticeRow(
+                            icon: "key",
+                            title: L("KI-Modi einrichten"),
+                            detail: L("Ohne Apple Intelligence brauchen Blitztext+, $%&! und :) einen eigenen API-Key.")
+                        )
+                    }
                 }
+                .padding(16)
             }
-            .padding(16)
 
-            Divider().opacity(0.16)
+            VStack(spacing: 0) {
+                Divider().opacity(0.16)
 
-            HStack(spacing: 8) {
-                Spacer()
-                if needsSetup {
+                HStack(spacing: 8) {
+                    Spacer()
+                    if needsSetup {
+                        Button {
+                            appState.markWhatsNewSeen()
+                            appState.openSettings()
+                        } label: {
+                            Text("Einrichten")
+                                .font(.ui(12, .medium))
+                        }
+                        .buttonStyle(.glassAction)
+                    }
                     Button {
                         appState.markWhatsNewSeen()
-                        appState.openSettings()
+                        appState.page = .main
                     } label: {
-                        Text("Einrichten")
-                            .font(.ui(12, .medium))
+                        Text("Verstanden")
+                            .font(.ui(12, .semibold))
                     }
                     .buttonStyle(.glassAction)
+                    .keyboardShortcut(.defaultAction)
                 }
-                Button {
-                    appState.markWhatsNewSeen()
-                    appState.page = .main
-                } label: {
-                    Text("Verstanden")
-                        .font(.ui(12, .semibold))
-                }
-                .buttonStyle(.glassAction)
-                .keyboardShortcut(.defaultAction)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
     }
 }

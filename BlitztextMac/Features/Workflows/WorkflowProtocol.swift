@@ -67,6 +67,9 @@ struct AppSettings: Codable {
     /// Optional shortcuts per workflow (keyed by `WorkflowType.rawValue`) for non-Apple keyboards.
     /// The only shortcut an own mode can have.
     var customHotkeys: [String: KeyCombo] = [:]
+    /// fn + Shift + Ctrl starts Blitztext Lokal, the word-for-word mode without a menu
+    /// entry. On by default as before; it can be switched off (public issue #89).
+    var usesLocalFnShortcut: Bool = true
     /// Opt-in by workflow raw value, including custom mode IDs.
     var pressReturnAfterInsert: [String: Bool] = [:]
     var restoreClipboardAfterPaste: Bool = true
@@ -118,6 +121,7 @@ struct AppSettings: Codable {
         case showsWhisperSmallNotice
         case hasMigratedToSetupAssistant
         case customHotkeys
+        case usesLocalFnShortcut
         case pressReturnAfterInsert
         case restoreClipboardAfterPaste
         case correctCustomTermsEnabled
@@ -150,6 +154,7 @@ struct AppSettings: Codable {
         showsWhisperSmallNotice = try container.decodeIfPresent(Bool.self, forKey: .showsWhisperSmallNotice) ?? false
         hasMigratedToSetupAssistant = try container.decodeIfPresent(Bool.self, forKey: .hasMigratedToSetupAssistant) ?? false
         customHotkeys = (try? container.decodeIfPresent([String: KeyCombo].self, forKey: .customHotkeys)) ?? [:]
+        usesLocalFnShortcut = (try? container.decodeIfPresent(Bool.self, forKey: .usesLocalFnShortcut)) ?? true
         pressReturnAfterInsert = (try? container.decodeIfPresent([String: Bool].self, forKey: .pressReturnAfterInsert)) ?? [:]
         restoreClipboardAfterPaste = try container.decodeIfPresent(Bool.self, forKey: .restoreClipboardAfterPaste) ?? true
         correctCustomTermsEnabled = try container.decodeIfPresent(Bool.self, forKey: .correctCustomTermsEnabled) ?? true
@@ -171,6 +176,12 @@ struct AppSettings: Codable {
 
     func customHotkey(for type: WorkflowType) -> KeyCombo? {
         customHotkeys[type.rawValue]
+    }
+
+    /// Built-in modes whose fn combo is switched off. Only Blitztext Lokal has a switch: the
+    /// other modes are in the menu, and their own shortcut replaces the fn combo.
+    var switchedOffFnShortcuts: Set<WorkflowType> {
+        usesLocalFnShortcut ? [] : [.localTapTalk]
     }
 
     func pressesReturn(for type: WorkflowType) -> Bool {
