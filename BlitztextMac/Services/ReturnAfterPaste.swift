@@ -90,8 +90,13 @@ final class ReturnAfterPaste {
                 returnLogger.notice("Return skipped: no matching focused Accessibility field after paste")
                 return
             }
+            // A terminal's screen text cannot confirm the edit; its read of the
+            // clipboard can (`confirmedInsertion`).
+            let isTerminal = FocusedFieldReader.isTerminal(bundleID)
             Self.postIfInserted(
-                text, before: before.field, after: after.field,
+                text,
+                before: isTerminal ? before.field.roleOnly : before.field,
+                after: isTerminal ? after.field.roleOnly : after.field,
                 sameField: CFEqual(before.element, after.element),
                 isEnabled: isEnabled(), delivery: delivery(),
                 target: pid, frontmost: workspace.frontmostApplication?.processIdentifier,
