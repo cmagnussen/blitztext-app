@@ -188,4 +188,47 @@ final class RecordingIndicatorInteractionTests: XCTestCase {
         XCTAssertEqual(RecordingIndicatorNotice.errorSeconds(for: key), 5.2, accuracy: 0.1)
         XCTAssertEqual(RecordingIndicatorNotice.errorSeconds(for: String(repeating: "a", count: 400)), 7)
     }
+
+    // MARK: Panel after sleep, display changes and the setting (public issue #97)
+
+    func testWakeReplacesThePanel() {
+        for event in [RecordingIndicatorPanelLife.Event.systemWoke, .screensWoke, .sessionBecameActive] {
+            XCTAssertEqual(RecordingIndicatorPanelLife.action(for: event, hasPanel: true, isShowing: false), .rebuild, "\(event)")
+            XCTAssertEqual(RecordingIndicatorPanelLife.action(for: event, hasPanel: true, isShowing: true), .rebuild, "\(event)")
+        }
+    }
+
+    func testSwitchingTheSettingReplacesThePanel() {
+        XCTAssertEqual(RecordingIndicatorPanelLife.action(for: .settingChanged, hasPanel: true, isShowing: false), .rebuild)
+        XCTAssertEqual(RecordingIndicatorPanelLife.action(for: .settingChanged, hasPanel: true, isShowing: true), .rebuild)
+    }
+
+    func testDisplayChangeMovesAVisiblePillAndDropsAHiddenPanel() {
+        XCTAssertEqual(RecordingIndicatorPanelLife.action(for: .screenParametersChanged, hasPanel: true, isShowing: true), .place)
+        XCTAssertEqual(RecordingIndicatorPanelLife.action(for: .screenParametersChanged, hasPanel: true, isShowing: false), .rebuild)
+    }
+
+    func testNoPanelNothingToDo() {
+        for event in [RecordingIndicatorPanelLife.Event.systemWoke, .screensWoke, .sessionBecameActive, .screenParametersChanged, .settingChanged] {
+            XCTAssertEqual(RecordingIndicatorPanelLife.action(for: event, hasPanel: false, isShowing: false), .keep, "\(event)")
+        }
+    }
+
+    func testShownPillNeedsNoRepair() {
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: true, alpha: 1, isOnScreen: true, hasRebuilt: false), .none)
+    }
+
+    func testStalledFadeIsFinished() {
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: true, alpha: 0, isOnScreen: true, hasRebuilt: false), .finishFade)
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: true, alpha: 0.4, isOnScreen: true, hasRebuilt: true), .finishFade)
+    }
+
+    func testPanelOffScreenIsReplacedOnce() {
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: false, alpha: 1, isOnScreen: false, hasRebuilt: false), .rebuild)
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: true, alpha: 1, isOnScreen: false, hasRebuilt: false), .rebuild)
+        // A new panel the window server still calls hidden (the displays sleep): no loop,
+        // only the fade is made sure of.
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: true, alpha: 1, isOnScreen: false, hasRebuilt: true), .none)
+        XCTAssertEqual(RecordingIndicatorPanelLife.repair(isVisible: true, alpha: 0, isOnScreen: false, hasRebuilt: true), .finishFade)
+    }
 }

@@ -122,3 +122,66 @@ enum RecordingIndicatorNotice {
         min(7, max(2.5, 1 + Double(message.count) / 15))
     }
 }
+
+/// Keeps the pill's panel usable across sleep, screen changes and the setting (public
+/// issue #97: after waking from sleep the pill stayed away until Blitztext restarted,
+/// while dictation went on). The panel was built once and kept for the whole run; a window
+/// the window server or its animations left behind after sleep was never replaced.
+enum RecordingIndicatorPanelLife {
+    enum Event: Equatable {
+        /// The Mac woke from sleep.
+        case systemWoke
+        /// The displays woke from display sleep.
+        case screensWoke
+        /// This user session is active again (fast user switching, screen unlocked).
+        case sessionBecameActive
+        /// Screens were added, removed or rearranged, or the Dock or resolution changed.
+        case screenParametersChanged
+        /// "Aufnahmeanzeige zeigen" was switched.
+        case settingChanged
+    }
+
+    enum Action: Equatable {
+        /// Nothing to do.
+        case keep
+        /// Put the visible pill back on the screen with the pointer.
+        case place
+        /// Throw the panel away; the next show builds a new one. A pill that is on
+        /// screen right now comes back at once in a new panel.
+        case rebuild
+    }
+
+    static func action(for event: Event, hasPanel: Bool, isShowing: Bool) -> Action {
+        // The next show builds a new panel anyway.
+        guard hasPanel else { return .keep }
+        switch event {
+        case .screenParametersChanged:
+            // Keep a pill that is on screen (a new panel would blink), but never keep a
+            // hidden panel around a display change.
+            return isShowing ? .place : .rebuild
+        case .systemWoke, .screensWoke, .sessionBecameActive, .settingChanged:
+            return .rebuild
+        }
+    }
+
+    /// Checked once the fade-in should be over: what the panel needs so the pill really
+    /// shows. `isOnScreen` is the window server's word (occlusion state); it can say no
+    /// while the displays sleep, so it rebuilds only once per show.
+    enum Repair: Equatable {
+        case none
+        /// The fade never finished; set the pill fully visible.
+        case finishFade
+        /// The panel is not on screen; replace it with a new one.
+        case rebuild
+    }
+
+    /// How long after a show the panel is checked: the fade-in takes 0.18 s.
+    static let checkDelay: Duration = .milliseconds(450)
+
+    static func repair(isVisible: Bool, alpha: Double, isOnScreen: Bool, hasRebuilt: Bool) -> Repair {
+        if !isVisible || !isOnScreen {
+            return hasRebuilt ? (alpha < 0.99 ? .finishFade : .none) : .rebuild
+        }
+        return alpha < 0.99 ? .finishFade : .none
+    }
+}

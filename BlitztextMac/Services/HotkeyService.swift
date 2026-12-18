@@ -40,6 +40,8 @@ final class HotkeyService {
     private let carbonRegistrar = CarbonHotkeyRegistrar()
     private var customHotkeys: [WorkflowType: KeyCombo] = [:]
     private var customHotkeysSuspended = false
+    /// Built-in modes whose fn combo is switched off in the settings.
+    private var switchedOffFnShortcuts: Set<WorkflowType> = []
     /// Carbon ids per mode, stable while Blitztext runs (`HotkeyIDs`).
     private var hotkeyIDs = HotkeyIDs()
 
@@ -127,6 +129,10 @@ final class HotkeyService {
         registerCustomHotkeys()
     }
 
+    func updateSwitchedOffFnShortcuts(_ types: Set<WorkflowType>) {
+        switchedOffFnShortcuts = types
+    }
+
     /// Temporarily disables all shortcuts (own and fn), e.g. while the user records a new one.
     func setCustomHotkeysSuspended(_ suspended: Bool) {
         guard customHotkeysSuspended != suspended else { return }
@@ -180,15 +186,28 @@ final class HotkeyService {
         customHotkeys[type] != nil && !failedCustomHotkeys.contains(type)
     }
 
+    /// Whether the mode's fn combo starts it: not when its own shortcut replaces it, and
+    /// not when it is switched off.
+    func listensToFnCombo(of type: WorkflowType) -> Bool {
+        !isReplacedByCustomShortcut(type) && !switchedOffFnShortcuts.contains(type)
+    }
+
     private func handleFlags(_ event: NSEvent) {
-        let flags = ShortcutModifiers.normalized(event.modifierFlags)
+        handleModifierFlags(event.modifierFlags)
+    }
+
+    /// The modifier keys changed (flagsChanged), from any app.
+    func handleModifierFlags(_ modifierFlags: NSEvent.ModifierFlags) {
+        let flags = ShortcutModifiers.normalized(modifierFlags)
         if ignoresHeldKeys {
             guard !flags.contains(.function) else { return }
             ignoresHeldKeys = false
         }
 
         if let match = Self.fnCombos.first(where: { $0.flags == flags }) {
-            if activeCombo == nil, !customHotkeysSuspended, !isReplacedByCustomShortcut(match.type) {
+            // A switched-off combo still counts as these keys, so it never falls through to
+            // a shorter combo (fn + Shift + Ctrl must not start Blitztext via fn + Shift).
+            if activeCombo == nil, !customHotkeysSuspended, listensToFnCombo(of: match.type) {
                 activeCombo = match.type
                 onHotkeyEvent?(.down(match.type))
             }

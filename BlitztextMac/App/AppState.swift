@@ -135,6 +135,9 @@ final class AppState {
             if oldValue.customHotkeys != appSettings.customHotkeys || modesChanged {
                 hotkeyService.updateCustomHotkeys(appSettings.resolvedCustomHotkeys)
             }
+            if oldValue.usesLocalFnShortcut != appSettings.usesLocalFnShortcut {
+                hotkeyService.updateSwitchedOffFnShortcuts(appSettings.switchedOffFnShortcuts)
+            }
             if oldValue.historyRetention != appSettings.historyRetention {
                 history.updateRetention(appSettings.historyRetention)
             }
@@ -282,6 +285,7 @@ final class AppState {
             }
         }
         hotkeyService.updateCustomHotkeys(appSettings.resolvedCustomHotkeys)
+        hotkeyService.updateSwitchedOffFnShortcuts(appSettings.switchedOffFnShortcuts)
         refreshAccessibilityPermission()
         migrateToSetupAssistant()
         KeychainService.removeLegacyServerCredentials()
@@ -438,7 +442,9 @@ final class AppState {
     /// Badge label: the custom shortcut when set, otherwise the built-in fn shortcut. Empty for
     /// an own mode without a shortcut.
     func hotkeyLabel(for type: WorkflowType) -> String {
-        appSettings.customHotkey(for: type)?.displayLabel ?? type.hotkeyLabel
+        if let combo = appSettings.customHotkey(for: type) { return combo.displayLabel }
+        if appSettings.switchedOffFnShortcuts.contains(type) { return L("kein K\u{00FC}rzel") }
+        return type.hotkeyLabel
     }
 
     func setCustomHotkey(_ combo: KeyCombo?, for type: WorkflowType) {

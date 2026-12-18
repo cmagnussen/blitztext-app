@@ -624,6 +624,12 @@ struct CustomizeSettingsView: View {
         return count == 1 ? L("1 Modell f\u{00FC}r die Spracherkennung installiert.") : L("\(count) Modelle f\u{00FC}r die Spracherkennung installiert.")
     }
 
+    /// The modes in "Tastenkürzel": the menu's modes, and Blitztext Lokal after Blitztext.
+    /// It has no menu entry, but its fn combo works, so it must be visible here.
+    private var shortcutListModes: [WorkflowType] {
+        appState.menuModes.flatMap { $0 == .tapTalk ? [$0, .localTapTalk] : [$0] }
+    }
+
     private var aiEngineStatusText: String {
         switch TextRewriter.localAvailability {
         case .available:
@@ -662,22 +668,26 @@ struct CustomizeSettingsView: View {
             SettingsSection(title: L("Tastenk\u{00FC}rzel")) {
 
                 VStack(spacing: 6) {
-                    ForEach(appState.menuModes) { type in
+                    ForEach(shortcutListModes) { type in
                         HStack(spacing: 6) {
                             let replaced = appState.appSettings.customHotkey(for: type) != nil
                                 && !appState.hotkeyService.failedCustomHotkeys.contains(type)
+                            let switchedOff = appState.appSettings.switchedOffFnShortcuts.contains(type)
                             if type.isBuiltIn {
                                 Text(type.hotkeyLabel)
                                     .font(.system(size: 10.5, design: .monospaced))
-                                    .strikethrough(replaced)
-                                    .foregroundStyle(replaced ? .tertiary : .secondary)
-                                    .frame(width: 92, alignment: .leading)
-                                    .help(replaced ? "Ersetzt durch dein eigenes K\u{00FC}rzel" : "Standard-K\u{00FC}rzel, nur auf Apple-Tastaturen")
+                                    .lineLimit(1)
+                                    .strikethrough(replaced || switchedOff)
+                                    .foregroundStyle(replaced || switchedOff ? .tertiary : .secondary)
+                                    .frame(width: 118, alignment: .leading)
+                                    .help(replaced
+                                        ? L("Ersetzt durch dein eigenes K\u{00FC}rzel")
+                                        : switchedOff ? L("Ausgeschaltet") : L("Standard-K\u{00FC}rzel, nur auf Apple-Tastaturen"))
                             } else {
                                 Text("kein fn")
                                     .font(.system(size: 10.5, design: .monospaced))
                                     .foregroundStyle(.tertiary)
-                                    .frame(width: 92, alignment: .leading)
+                                    .frame(width: 118, alignment: .leading)
                                     .help("Eigene Modi starten nur mit einem eigenen K\u{00FC}rzel.")
                             }
                             Text(appState.displayName(for: type))
@@ -690,6 +700,17 @@ struct CustomizeSettingsView: View {
                 }
 
                 Text("Eigenes K\u{00FC}rzel rechts festlegen, z.\u{202F}B. \u{2303}\u{2325}D oder F13. Es ersetzt das fn-K\u{00FC}rzel dieses Modus. N\u{00F6}tig f\u{00FC}r externe Tastaturen, dort funktioniert fn nicht. \u{2303}Space und \u{2303}\u{2325}Space belegt macOS f\u{00FC}r die Eingabequelle.")
+                    .font(.ui(12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // Blitztext Lokal is not in the menu, so its fn combo gets a switch here
+                // (public issue #89: it kept starting dictation after all shortcuts were replaced).
+                Toggle("fn + Shift + Ctrl startet Blitztext Lokal", isOn: $appState.appSettings.usesLocalFnShortcut)
+                    .toggleStyle(.trailingSwitch)
+                    .font(.ui(11.5))
+
+                Text("Blitztext Lokal schreibt wortgenau wie Blitztext, nur ohne Modus je App, und steht nicht im Men\u{00FC}. Ist der Schalter aus, startet fn + Shift + Ctrl nichts mehr.")
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
