@@ -1274,5 +1274,184 @@
         "expected": "I think, we should wait."
       }
     ]
+  },
+  {
+    "group": "testKeepsGenitiveSOfCorrectedNames",
+    "rule": "pipeline",
+    "terms": [
+      "Reinholdt",
+      "Tilmann",
+      "Brosnitza",
+      "HubSpot"
+    ],
+    "cases": [
+      {
+        "input": "Reinholds Vorschlag",
+        "expected": "Reinholdts Vorschlag"
+      },
+      {
+        "input": "Thilmanns Rechnung",
+        "expected": "Tilmanns Rechnung"
+      },
+      {
+        "input": "Brosnicas Unterschrift",
+        "expected": "Brosnitzas Unterschrift"
+      },
+      {
+        "input": "Das ist (Thilmanns), nicht Reinholds.",
+        "expected": "Das ist (Tilmanns), nicht Reinholdts."
+      },
+      {
+        "input": "Reinhold's Vorschlag",
+        "expected": "Reinholdt's Vorschlag"
+      },
+      {
+        "input": "Reinhold’s Vorschlag",
+        "expected": "Reinholdt’s Vorschlag"
+      },
+      {
+        "input": "Hab Spots Preise",
+        "expected": "HubSpots Preise"
+      }
+    ]
+  },
+  {
+    "group": "testNamesWithoutGenitiveSStayAsBefore",
+    "rule": "pipeline",
+    "terms": [
+      "Reinholdt",
+      "Tilmann",
+      "Brosnitza"
+    ],
+    "cases": [
+      {
+        "input": "Reinhold und Thilmann fragen Brosnica.",
+        "expected": "Reinholdt und Tilmann fragen Brosnitza."
+      },
+      {
+        "input": "reinholdt, Reinholdts, Tilmanns und Brosnitzas",
+        "expected": "Reinholdt, Reinholdts, Tilmanns und Brosnitzas"
+      }
+    ]
+  },
+  {
+    "group": "testSibilantNamesGetNoGenitiveS",
+    "rule": "pipeline",
+    "terms": [
+      "Behrentz",
+      "Strauß",
+      "Felix",
+      "Schulz",
+      "Beatrice"
+    ],
+    "cases": [
+      {
+        "input": "Behrens' Vorschlag",
+        "expected": "Behrentz' Vorschlag"
+      },
+      {
+        "input": "Behrens Vorschlag",
+        "expected": "Behrentz Vorschlag"
+      },
+      {
+        "input": "Straus Rechnung",
+        "expected": "Strauß Rechnung"
+      },
+      {
+        "input": "Feliks Rechnung",
+        "expected": "Felix Rechnung"
+      },
+      {
+        "input": "Schults Rechnung",
+        "expected": "Schulz Rechnung"
+      },
+      {
+        "input": "Beatrises Rechnung",
+        "expected": "Beatrice Rechnung"
+      }
+    ]
+  },
+  {
+    "group": "testMisheardLastSoundIsNoGenitive",
+    "rule": "pipeline",
+    "terms": [
+      "Behrendt"
+    ],
+    "cases": [
+      {
+        "input": "Herr Behrens kommt.",
+        "expected": "Herr Behrendt kommt."
+      }
+    ]
+  },
+  {
+    "group": "testLowercaseTermsNeverGainOrLoseAnS",
+    "rule": "pipeline",
+    "terms": [
+      "n8n",
+      "gcp",
+      "postgres",
+      "terraform"
+    ],
+    "cases": [
+      {
+        "input": "n8n, gcp und postgres",
+        "expected": "n8n, gcp und postgres"
+      },
+      {
+        "input": "Das sind N8N, GCP und Postgres",
+        "expected": "Das sind n8n, gcp und postgres"
+      },
+      {
+        "input": "Heute läuft Posstgres",
+        "expected": "Heute läuft postgres"
+      },
+      {
+        "input": "n8ns und gcps",
+        "expected": "n8ns und gcps"
+      },
+      {
+        "input": "Die Terrafforms Ausgabe",
+        "expected": "Die terraform Ausgabe"
+      }
+    ]
+  },
+  {
+    "group": "testGenitiveSStartsNoNewMatches",
+    "rule": "pipeline",
+    "terms": [
+      "Copper",
+      "Claude",
+      "Jamf",
+      "Meyer",
+      "Magnussen"
+    ],
+    "cases": [
+      {
+        "input": "Die Koffers, Jams, Meiers und Klaus.",
+        "expected": "Die Koffers, Jams, Meiers und Klaus."
+      },
+      {
+        "input": "Magnussens Plan, Magnus.",
+        "expected": "Magnussens Plan, Magnus."
+      }
+    ]
+  },
+  {
+    "dictionary": [
+      "clouds"
+    ],
+    "group": "testGenitiveSStartsNoNewMatches",
+    "rule": "pipeline",
+    "terms": [
+      "Claude",
+      "Tilmann"
+    ],
+    "cases": [
+      {
+        "input": "Die Clouds und Thilmanns Plan.",
+        "expected": "Die Clouds und Tilmanns Plan."
+      }
+    ]
   }
 ]
