@@ -84,6 +84,22 @@ final class ReturnAfterPasteTests: XCTestCase {
         XCTAssertEqual(postedTargets(from: unchanged, to: unchanged), [])
     }
 
+    /// Ghostty exposes the whole screen as one text area with the caret at 0, so the
+    /// screen text never shows the expected edit (field test 2026-12-10).
+    @MainActor
+    func testTerminalScreenTextIsLeftToTheClipboardRead() {
+        let screenBefore = Field(value: "~ $ ", selection: NSRange(location: 0, length: 0), role: kAXTextAreaRole)
+        let screenAfter = Field(value: "~ $ Mac", selection: NSRange(location: 0, length: 0), role: kAXTextAreaRole)
+        XCTAssertEqual(postedTargets(from: screenBefore, to: screenAfter), [])
+        XCTAssertEqual(postedTargets(from: screenBefore.roleOnly, to: screenAfter.roleOnly), [42])
+        XCTAssertEqual(postedTargets(from: screenBefore.roleOnly, to: screenAfter.roleOnly, delivery: .writtenAsPlainText), [])
+        XCTAssertEqual(postedTargets(from: screenBefore.roleOnly, to: screenAfter.roleOnly, sameField: false), [])
+        XCTAssertTrue(FocusedFieldReader.isTerminal("com.mitchellh.ghostty"))
+        XCTAssertTrue(FocusedFieldReader.isTerminal("com.apple.Terminal"))
+        XCTAssertFalse(FocusedFieldReader.isTerminal("com.google.Chrome"))
+        XCTAssertFalse(FocusedFieldReader.isTerminal(nil))
+    }
+
     @MainActor
     func testCancelledTaskSkipsReturn() async {
         let task = Task { @MainActor in
