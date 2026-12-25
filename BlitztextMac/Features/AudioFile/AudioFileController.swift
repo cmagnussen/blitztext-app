@@ -154,6 +154,7 @@ final class AudioFileController {
         text = result
         self.mode = mode
         appState.history.add(result, workflow: mode)
+        appState.sendToWebhook(result, source: .audioFile, mode: mode, title: fileName.isEmpty ? nil : fileName)
         copy(appState: appState)
         phase = .done
     }

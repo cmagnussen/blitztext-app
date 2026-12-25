@@ -185,6 +185,8 @@ targets:
       - path: Services/SealedStoreFiles.swift
       - path: ../BlitztextShared/Meeting/MeetingStore.swift
       - path: ../BlitztextShared/Meeting/MeetingMarkdown.swift
+      # Webhook: sources, settings, address check, payload.
+      - path: Services/Webhook.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.blitztext.mac.tests

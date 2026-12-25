@@ -540,6 +540,7 @@ struct AboutBlitztextSection: View {
 
         if deleteLocalDataOnCleanup {
             AIProvider.allCases.forEach(APIKeyStore.delete)
+            WebhookSecretStore.deleteAll()
             appState.aiProvider = nil
             appState.aiKeyRevision += 1
         }
@@ -659,6 +660,8 @@ struct CustomizeSettingsView: View {
             UILanguageSection()
 
             LaunchAtLoginSection()
+
+            WebhookSettingsSection(appState: appState)
 
             AboutBlitztextSection(appState: appState)
             }
