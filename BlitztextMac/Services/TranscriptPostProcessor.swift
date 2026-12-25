@@ -214,7 +214,10 @@ struct TranscriptPostProcessor {
                 if isKnown(dictionaryForm(of: words)) || words.allSatisfy(isKnown) { continue }
             }
             let range = tokens[candidate.first].core.lowerBound..<tokens[candidate.last].core.upperBound
-            let term = matcher.terms[candidate.match.term]
+            var term = matcher.terms[candidate.match.term]
+            if !candidate.match.isExact {
+                term += genitiveEnding(of: text[range], correctedTo: term, score: candidate.match.score)
+            }
             if text[range] != term {
                 edits.append((range, term))
             }
@@ -231,6 +234,24 @@ struct TranscriptPostProcessor {
         }
         result += text[position...]
         return result
+    }
+
+    /// The genitive ending ("s", or "'s" as written) that `words` carry on top of a misheard
+    /// `term`, so "Reinholds" becomes "Reinholdts". It only shapes the correction of words that
+    /// already matched with `score`, and is empty unless
+    /// - the term is written with a capital ("terraform" stays exactly as in the dictionary),
+    /// - the term takes an s: after s, ß, x, z and "ce" German only writes an apostrophe,
+    /// - the words are closer to the term without their s. Otherwise the s is more likely a
+    ///   misheard last sound ("Behrens" for "Behrendt").
+    private static func genitiveEnding(of words: Substring, correctedTo term: String, score: Double) -> String {
+        guard let last = words.last, last == "s" || last == "S",
+              term.contains(where: \.isUppercase), term.last?.isLetter == true else { return "" }
+        let key = matchKey(term[...])
+        guard let end = key.last, end != 115, end != 120, end != 122, !key.suffix(2).elementsEqual([99, 101]) else { return "" }
+        var stem = words.dropLast()
+        if let mark = stem.last, mark == "'" || mark == "’" { stem = stem.dropLast() }
+        guard termSimilarity(String(stem), term) > score else { return "" }
+        return words[stem.endIndex...].lowercased()
     }
 
     /// How surely `candidate` (one or more words) means `term`, from 0 to 1.
